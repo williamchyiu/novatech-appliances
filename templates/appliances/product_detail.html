@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% load static humanize %}
+{% block title %}{{ product.name }}｜智匯電器 NovaTech Appliances{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb small">
+    <li class="breadcrumb-item"><a href="{% url 'appliances:home' %}">首頁</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'appliances:product_list' %}">產品目錄</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'appliances:product_list' %}?main_category={{ product.main_category|urlencode }}">{{ product.get_main_category_display }}</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ product.model_no }}</li>
+  </ol>
+</nav>
+
+<div class="nt-card p-4 p-md-5 mb-5">
+  <div class="row g-4 align-items-start">
+    <div class="col-lg-5 text-center">
+      <div class="bg-white border rounded-4 p-4 position-relative">
+        {% if product.is_special_sale and product.sale_price %}
+          <span class="badge badge-nt-sale position-absolute top-0 start-0 m-3 fs-6">
+            SALE{% if product.discount_percent %} -{{ product.discount_percent }}%{% endif %}
+          </span>
+        {% endif %}
+        {% if product.is_new %}
+          <span class="badge badge-nt-new position-absolute top-0 end-0 m-3 fs-6">NEW</span>
+        {% endif %}
+        {% if product.has_photo %}
+          <img src="{{ product.photo.url }}" alt="{{ product.name }}" class="img-fluid" style="max-height: 360px; object-fit: contain;">
+        {% else %}
+          <img src="{% static 'images/product-placeholder.svg' %}" alt="{{ product.name }}" class="img-fluid" style="max-height: 360px; object-fit: contain;">
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="d-flex flex-wrap gap-2 mb-2">
+        <span class="badge bg-primary-subtle text-primary">{{ product.brand|default:"NovaTech" }}</span>
+        <span class="badge bg-light text-dark border">{{ product.get_main_category_display }}</span>
+        <span class="badge bg-light text-dark border">{{ product.sub_category }}</span>
+        {% if product.in_stock %}
+          <span class="badge bg-success-subtle text-success">現貨供應</span>
+        {% else %}
+          <span class="badge bg-secondary-subtle text-secondary">暫時缺貨</span>
+        {% endif %}
+      </div>
+      <h1 class="h3 fw-bold nt-heading mb-2">{{ product.name }}</h1>
+      <p class="text-muted mb-3">產品型號 / SKU：<code>{{ product.model_no }}</code></p>
+
+      <div class="p-3 bg-light rounded-3 border mb-4">
+        {% if product.is_special_sale and product.sale_price %}
+          <div class="nt-price-original mb-1">建議零售價：HK${{ product.price|floatformat:0|intcomma }}</div>
+          <div class="fs-2 fw-bold text-danger">特價 HK${{ product.sale_price|floatformat:0|intcomma }}</div>
+        {% else %}
+          <div class="fs-2 fw-bold text-primary">HK${{ product.price|floatformat:0|intcomma }}</div>
+        {% endif %}
+      </div>
+
+      <div class="row g-2 small mb-4">
+        {% if product.color %}
+          <div class="col-sm-4"><div class="p-2 border rounded bg-white"><strong>顏色：</strong>{{ product.color }}</div></div>
+        {% endif %}
+        {% if product.warranty_months %}
+          <div class="col-sm-4"><div class="p-2 border rounded bg-white"><strong>原廠保養：</strong>{{ product.warranty_months }} 個月</div></div>
+        {% endif %}
+        {% if product.origin %}
+          <div class="col-sm-4"><div class="p-2 border rounded bg-white"><strong>產地：</strong>{{ product.origin }}</div></div>
+        {% endif %}
+      </div>
+
+      {% if product.feature_list %}
+        <h6 class="fw-bold nt-heading mb-2">產品主要特色</h6>
+        <ul class="small text-secondary mb-4">
+          {% for feat in product.feature_list %}
+            <li class="mb-1">{{ feat }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'appliances:warranty_register' %}?product={{ product.pk }}" class="btn btn-nt-accent">
+          <i class="bi bi-shield-check me-1"></i>登記產品保養
+        </a>
+        <a href="{% url 'appliances:repair_inquiry' %}?product={{ product.pk }}" class="btn btn-nt-primary">
+          <i class="bi bi-tools me-1"></i>申請維修查詢
+        </a>
+        {% if product.has_manual %}
+          <a href="{{ product.manual.url }}" class="btn btn-outline-secondary" target="_blank" rel="noopener">
+            <i class="bi bi-file-earmark-pdf me-1"></i>下載說明書 PDF
+          </a>
+        {% else %}
+          <a href="{% url 'appliances:manual_list' %}?q={{ product.model_no|urlencode }}" class="btn btn-outline-secondary">
+            <i class="bi bi-file-earmark-text me-1"></i>說明書資源
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if related_products %}
+<section>
+  <h2 class="h5 nt-heading mb-3">同類推薦產品</h2>
+  <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
+    {% for product in related_products %}
+      <div class="col">{% include "appliances/_product_card.html" %}</div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

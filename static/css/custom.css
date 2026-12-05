@@ -1,0 +1,199 @@
+/* 智匯電器 NovaTech Appliances — 方案 C：日系簡約藍灰 */
+:root {
+  --nt-primary: #1E3A8A;
+  --nt-primary-dark: #172B66;
+  --nt-accent: #3B82F6;
+  --nt-accent-hover: #2563EB;
+  --nt-danger: #EF4444;
+  --nt-danger-hover: #DC2626;
+  --nt-bg: #F9FAFB;
+  --nt-surface: #FFFFFF;
+  --nt-border: #E5E7EB;
+  --nt-text: #1F2937;
+  --nt-muted: #6B7280;
+}
+
+body {
+  background-color: var(--nt-bg);
+  color: var(--nt-text);
+  font-family: "Noto Sans TC", "PingFang HK", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+main {
+  flex: 1 0 auto;
+}
+
+/* Navbar & Footer */
+.nt-navbar {
+  background-color: var(--nt-primary);
+  box-shadow: 0 2px 10px rgba(30, 58, 138, 0.15);
+}
+
+.nt-navbar .navbar-brand {
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.nt-navbar .nav-link {
+  color: rgba(255, 255, 255, 0.88);
+  font-weight: 500;
+  transition: color 0.15s ease;
+}
+
+.nt-navbar .nav-link:hover,
+.nt-navbar .nav-link.active {
+  color: #FFFFFF;
+}
+
+.nt-footer {
+  background-color: var(--nt-primary);
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.nt-footer a {
+  color: rgba(255, 255, 255, 0.82);
+  text-decoration: none;
+}
+
+.nt-footer a:hover {
+  color: #FFFFFF;
+  text-decoration: underline;
+}
+
+/* Typography & Buttons */
+.nt-heading {
+  color: var(--nt-primary);
+  font-weight: 700;
+}
+
+.btn-nt-accent {
+  background-color: var(--nt-accent);
+  border-color: var(--nt-accent);
+  color: #FFFFFF;
+}
+
+.btn-nt-accent:hover {
+  background-color: var(--nt-accent-hover);
+  border-color: var(--nt-accent-hover);
+  color: #FFFFFF;
+}
+
+.btn-nt-primary {
+  background-color: var(--nt-primary);
+  border-color: var(--nt-primary);
+  color: #FFFFFF;
+}
+
+.btn-nt-primary:hover {
+  background-color: var(--nt-primary-dark);
+  border-color: var(--nt-primary-dark);
+  color: #FFFFFF;
+}
+
+.btn-nt-danger {
+  background-color: var(--nt-danger);
+  border-color: var(--nt-danger);
+  color: #FFFFFF;
+}
+
+.btn-nt-danger:hover {
+  background-color: var(--nt-danger-hover);
+  border-color: var(--nt-danger-hover);
+  color: #FFFFFF;
+}
+
+/* Hero Banner */
+.nt-hero {
+  background: linear-gradient(135deg, var(--nt-primary) 0%, #2749A6 55%, var(--nt-accent) 100%);
+  color: #FFFFFF;
+  border-radius: 1rem;
+}
+
+/* Cards */
+.nt-card {
+  background-color: var(--nt-surface);
+  border: 1px solid var(--nt-border);
+  border-radius: 0.75rem;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.nt-card-hover:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 24px rgba(30, 58, 138, 0.08);
+}
+
+.nt-product-img-wrap {
+  height: 210px;
+  background-color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  border-bottom: 1px solid var(--nt-border);
+  position: relative;
+  overflow: hidden;
+  border-top-left-radius: 0.75rem;
+  border-top-right-radius: 0.75rem;
+}
+
+.nt-product-img-wrap img {
+  max-height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+/* Badges & Pricing */
+.badge-nt-sale {
+  background-color: var(--nt-danger);
+  color: #FFFFFF;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.badge-nt-new {
+  background-color: var(--nt-accent);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+.nt-price-sale {
+  color: var(--nt-danger);
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+
+.nt-price-original {
+  color: var(--nt-muted);
+  text-decoration: line-through;
+  font-size: 0.9rem;
+}
+
+.nt-price-regular {
+  color: var(--nt-primary);
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+
+/* Status badges */
+.status-pending {
+  background-color: #FEF3C7;
+  color: #92400E;
+}
+
+.status-in-progress {
+  background-color: #DBEAFE;
+  color: #1E40AF;
+}
+
+.status-completed {
+  background-color: #D1FAE5;
+  color: #065F46;
+}
+
+.status-cancelled {
+  background-color: #FEE2E2;
+  color: #991B1B;
+}

@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}產品目錄｜智匯電器 NovaTech Appliances{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
+  <div>
+    <h1 class="h2 nt-heading mb-1"><i class="bi bi-grid-3x3-gap-fill me-2"></i>產品目錄</h1>
+    <p class="text-muted mb-0">共找到 <strong>{{ total_matched|intcomma }}</strong> 款產品</p>
+  </div>
+  <div class="d-flex gap-2 mt-2 mt-md-0">
+    <a href="{% url 'appliances:product_new' %}" class="btn btn-outline-primary btn-sm">最新產品</a>
+    <a href="{% url 'appliances:product_sales' %}" class="btn btn-outline-danger btn-sm">特價專區 SALE</a>
+  </div>
+</div>
+
+<form method="get" class="nt-card p-3 p-md-4 mb-4">
+  <div class="row g-3 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">主分類</label>
+      <select name="main_category" class="form-select">
+        <option value="">全部主分類</option>
+        {% for val, label in main_categories %}
+          <option value="{{ val }}" {% if selected_main_category == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">子分類</label>
+      <select name="sub_category" class="form-select">
+        <option value="">全部子分類</option>
+        {% for sub in sub_categories %}
+          <option value="{{ sub }}" {% if selected_sub_category == sub %}selected{% endif %}>{{ sub }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">品牌</label>
+      <select name="brand" class="form-select">
+        <option value="">全部品牌</option>
+        {% for b in brands %}
+          <option value="{{ b }}" {% if selected_brand == b %}selected{% endif %}>{{ b }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">關鍵字搜尋</label>
+      <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="名稱、型號、品牌或特色...">
+    </div>
+    <div class="col-md-2 d-grid gap-2 d-md-flex">
+      <button type="submit" class="btn btn-nt-accent flex-grow-1"><i class="bi bi-search me-1"></i>搜尋</button>
+      <a href="{% url 'appliances:product_list' %}" class="btn btn-outline-secondary">重設</a>
+    </div>
+  </div>
+</form>
+
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
+  {% for product in products %}
+    <div class="col">{% include "appliances/_product_card.html" %}</div>
+  {% empty %}
+    <div class="col-12">
+      <div class="alert alert-light border text-center py-5">
+        <i class="bi bi-search fs-2 text-muted d-block mb-2"></i>
+        沒有符合條件的產品，請嘗試調整篩選條件或關鍵字。
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+{% if page_obj.paginator.num_pages > 1 %}
+  <nav class="mt-4" aria-label="產品分頁">
+    <ul class="pagination justify-content-center">
+      {% if page_obj.has_previous %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ page_obj.previous_page_number }}&main_category={{ selected_main_category|urlencode }}&sub_category={{ selected_sub_category|urlencode }}&brand={{ selected_brand|urlencode }}&q={{ query|urlencode }}">上一頁</a>
+        </li>
+      {% endif %}
+      <li class="page-item disabled"><span class="page-link">第 {{ page_obj.number }} / {{ page_obj.paginator.num_pages }} 頁</span></li>
+      {% if page_obj.has_next %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ page_obj.next_page_number }}&main_category={{ selected_main_category|urlencode }}&sub_category={{ selected_sub_category|urlencode }}&brand={{ selected_brand|urlencode }}&q={{ query|urlencode }}">下一頁</a>
+        </li>
+      {% endif %}
+    </ul>
+  </nav>
+{% endif %}
+{% endblock %}

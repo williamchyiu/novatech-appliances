@@ -1,0 +1,232 @@
+import datetime
+from decimal import Decimal
+
+from django.contrib.auth.models import User
+from django.core import mail
+from django.test import TestCase
+from django.urls import reverse
+
+from .models import Member, Product, RepairRecord, ServiceCenter, WarrantyRecord
+
+
+class NovaTechAppliancesTests(TestCase):
+    def setUp(self):
+        self.test_pw = 'TestPass_NT_2026!'
+        self.user_a = User.objects.create_user(
+            username='test_member_a',
+            email='a@example.com',
+            password=self.test_pw,
+            first_name='大文',
+            last_name='陳',
+        )
+        self.member_a = Member.objects.create(
+            user=self.user_a,
+            member_id='NTTEST0001',
+            tel='9111 2222',
+            address='香港灣仔測試道 1 號',
+        )
+
+        self.user_b = User.objects.create_user(
+            username='test_member_b',
+            email='b@example.com',
+            password=self.test_pw,
+            first_name='小美',
+            last_name='林',
+        )
+        self.member_b = Member.objects.create(
+            user=self.user_b,
+            member_id='NTTEST0002',
+            tel='9333 4444',
+            address='九龍旺角測試街 2 號',
+        )
+
+        self.staff_user = User.objects.create_user(
+            username='test_staff',
+            email='staff@example.com',
+            password=self.test_pw,
+            is_staff=True,
+        )
+
+        self.product_new = Product.objects.create(
+            main_category='Home Appliance',
+            sub_category='電視 TV',
+            model_no='F614737',
+            name='24LB7000PCA 24" FHD 全高清智能電視',
+            brand='LG',
+            price=Decimal('1780.00'),
+            sale_price=None,
+            is_new=True,
+            is_special_sale=False,
+        )
+        self.product_sale = Product.objects.create(
+            main_category='Personal',
+            sub_category='風筒',
+            model_no='P100996',
+            name='Dyson Supersonic r 風筒 粉霧玫瑰',
+            brand='DYSON',
+            price=Decimal('3990.00'),
+            sale_price=Decimal('2890.00'),
+            is_new=False,
+            is_special_sale=True,
+        )
+
+        ServiceCenter.objects.create(
+            region='HK',
+            center_name='港島維修中心',
+            address='香港灣仔 108 號',
+            tel='2528 3100',
+            email='hk@novatech.hk',
+            office_hour='10:00-19:00',
+        )
+        ServiceCenter.objects.create(
+            region='Kowloon',
+            center_name='九龍維修中心',
+            address='九龍旺角 625 號',
+            tel='2398 5200',
+            email='kln@novatech.hk',
+            office_hour='10:00-19:30',
+        )
+        ServiceCenter.objects.create(
+            region='NT',
+            center_name='新界維修中心',
+            address='新界沙田 138 號',
+            tel='2698 7300',
+            email='nt@novatech.hk',
+            office_hour='10:00-19:00',
+        )
+
+        self.repair_b = RepairRecord.objects.create(
+            member=self.member_b,
+            product=self.product_sale,
+            contact_tel='9333 4444',
+            invoice_no='INV-B-001',
+            defect_description='熱風檔位異常',
+            status=RepairRecord.STATUS_PENDING,
+        )
+
+    def test_public_pages_return_200(self):
+        """1. 公開頁面零死 Link"""
+        public_urls = [
+            reverse('appliances:home'),
+            reverse('appliances:about'),
+            reverse('appliances:product_list'),
+            reverse('appliances:product_detail', args=[self.product_new.pk]),
+            reverse('appliances:product_new'),
+            reverse('appliances:product_sales'),
+            reverse('appliances:manual_list'),
+            reverse('appliances:service_centers'),
+            f"{reverse('appliances:service_centers')}?region=HK",
+            f"{reverse('appliances:service_centers')}?region=Kowloon",
+            f"{reverse('appliances:service_centers')}?region=NT",
+        ]
+        for url in public_urls:
+            resp = self.client.get(url)
+            self.assertEqual(resp.status_code, 200, f'URL {url} did not return 200')
+
+    def test_product_filter_and_search(self):
+        """產品目錄篩選與關鍵字搜尋"""
+        resp = self.client.get(reverse('appliances:product_list'), {'main_category': 'Personal', 'q': 'Dyson'})
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'P100996')
+        self.assertNotContains(resp, 'F614737')
+
+    def test_protected_pages_redirect_anonymous_users(self):
+        """2. 權限攔截：未登入存取會員與售後頁面全數回傳 302"""
+        protected_urls = [
+            reverse('appliances:warranty_register'),
+            reverse('appliances:repair_inquiry'),
+            reverse('appliances:member_dashboard'),
+            reverse('appliances:profile_edit'),
+        ]
+        for url in protected_urls:
+            resp = self.client.get(url)
+            self.assertEqual(resp.status_code, 302, f'URL {url} should redirect anonymous user')
+            self.assertIn('/accounts/login/', resp.url)
+
+    def test_admin_link_hidden_for_regular_member_and_shown_for_staff(self):
+        """3. Admin 連結隱藏：普通會員不見 /admin/，Staff 可見 /admin/"""
+        self.client.login(username='test_member_a', password=self.test_pw)
+        resp_member = self.client.get(reverse('appliances:home'))
+        self.assertEqual(resp_member.status_code, 200)
+        self.assertNotContains(resp_member, '/admin/')
+
+        self.client.logout()
+        self.client.login(username='test_staff', password=self.test_pw)
+        resp_staff = self.client.get(reverse('appliances:home'))
+        self.assertEqual(resp_staff.status_code, 200)
+        self.assertContains(resp_staff, '/admin/')
+
+    def test_warranty_registration_and_duplicate_serial_prevention(self):
+        """4. 保養登記（Create）及重複 serial_no 表單攔截"""
+        self.client.login(username='test_member_a', password=self.test_pw)
+        payload = {
+            'product': self.product_new.pk,
+            'purchase_date': datetime.date(2026, 11, 1).isoformat(),
+            'serial_no': 'SN-UNIQUE-9999',
+            'dealer_name': '智匯電器旺角店',
+            'invoice_no': 'INV-A-999',
+        }
+        resp = self.client.post(reverse('appliances:warranty_register'), data=payload)
+        self.assertEqual(resp.status_code, 302)
+        self.assertTrue(WarrantyRecord.objects.filter(serial_no='SN-UNIQUE-9999').exists())
+
+        # 重複提交相同 serial_no 應被表單攔截回傳 200（含錯誤訊息），絕不報 500
+        dup_resp = self.client.post(reverse('appliances:warranty_register'), data=payload)
+        self.assertEqual(dup_resp.status_code, 200)
+        self.assertEqual(WarrantyRecord.objects.filter(serial_no='SN-UNIQUE-9999').count(), 1)
+        self.assertContains(dup_resp, '請勿重複提交')
+
+    def test_repair_inquiry_creates_record_and_sends_email(self):
+        """5. 維修查詢＋電郵（Create + Email）"""
+        self.client.login(username='test_member_a', password=self.test_pw)
+        payload = {
+            'product': self.product_new.pk,
+            'contact_tel': '9111 2222',
+            'invoice_no': 'INV-A-888',
+            'defect_description': '開機後畫面閃爍',
+        }
+        resp = self.client.post(reverse('appliances:repair_inquiry'), data=payload)
+        self.assertEqual(resp.status_code, 302)
+        self.assertTrue(
+            RepairRecord.objects.filter(member=self.member_a, invoice_no='INV-A-888').exists()
+        )
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn('維修查詢確認通知', mail.outbox[0].subject)
+
+    def test_repair_ownership_security_and_self_update_cancel(self):
+        """6. 越權防護（Update / Delete Security）與本人修改／取消"""
+        # 會員 A 嘗試存取或取消會員 B 的維修單 -> 404
+        self.client.login(username='test_member_a', password=self.test_pw)
+        resp_edit_other = self.client.get(reverse('appliances:repair_edit', args=[self.repair_b.pk]))
+        self.assertEqual(resp_edit_other.status_code, 404)
+
+        resp_cancel_other = self.client.post(reverse('appliances:repair_cancel', args=[self.repair_b.pk]))
+        self.assertEqual(resp_cancel_other.status_code, 404)
+        self.repair_b.refresh_from_db()
+        self.assertEqual(self.repair_b.status, RepairRecord.STATUS_PENDING)
+
+        # 會員 B 本人修改與取消 Pending 維修單 -> 成功
+        self.client.logout()
+        self.client.login(username='test_member_b', password=self.test_pw)
+        resp_edit_self = self.client.post(
+            reverse('appliances:repair_edit', args=[self.repair_b.pk]),
+            data={
+                'contact_tel': '9555 6666',
+                'invoice_no': 'INV-B-001-REV',
+                'defect_description': '更新描述：熱風檔位無法切換',
+            },
+        )
+        self.assertEqual(resp_edit_self.status_code, 302)
+        self.repair_b.refresh_from_db()
+        self.assertEqual(self.repair_b.contact_tel, '9555 6666')
+        self.assertEqual(self.repair_b.invoice_no, 'INV-B-001-REV')
+
+        # GET cancel 應被 @require_POST 拒絕 (405)
+        resp_cancel_get = self.client.get(reverse('appliances:repair_cancel', args=[self.repair_b.pk]))
+        self.assertEqual(resp_cancel_get.status_code, 405)
+
+        # POST cancel 本人維修單 -> 狀態變為 Cancelled
+        resp_cancel_self = self.client.post(reverse('appliances:repair_cancel', args=[self.repair_b.pk]))
+        self.assertEqual(resp_cancel_self.status_code, 302)
+        self.repair_b.refresh_from_db()
+        self.assertEqual(self.repair_b.status, RepairRecord.STATUS_CANCELLED)

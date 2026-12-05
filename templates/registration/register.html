@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}會員註冊｜智匯電器 NovaTech Appliances{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-6">
+    <div class="nt-card p-4 p-md-5">
+      <div class="text-center mb-4">
+        <i class="bi bi-person-plus-fill fs-1 text-primary"></i>
+        <h1 class="h3 nt-heading mt-2">註冊智匯電器會員</h1>
+        <p class="text-muted small">完成註冊後即可使用網上產品保養登記及維修進度查詢服務</p>
+      </div>
+
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% for field in form %}
+          <div class="mb-3">
+            <label for="{{ field.id_for_label }}" class="form-label fw-semibold">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}
+              <div class="form-text small">{{ field.help_text }}</div>
+            {% endif %}
+            {% for error in field.errors %}
+              <div class="text-danger small mt-1">{{ error }}</div>
+            {% endfor %}
+          </div>
+        {% endfor %}
+        <div class="d-grid mt-4">
+          <button type="submit" class="btn btn-nt-accent btn-lg">建立會員帳號</button>
+        </div>
+      </form>
+      <div class="text-center small text-muted mt-3">
+        已經有帳號？<a href="{% url 'login' %}" class="fw-semibold">返回登入</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

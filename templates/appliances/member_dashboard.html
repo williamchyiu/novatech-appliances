@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}會員中心｜智匯電器 NovaTech Appliances{% endblock %}
+
+{% block content %}
+<div class="nt-card p-4 mb-4">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+    <div>
+      <span class="badge bg-primary-subtle text-primary mb-1">會員編號：{{ member.member_id }}</span>
+      <h1 class="h3 nt-heading mb-1">歡迎回來，{{ user.get_full_name|default:user.username }}</h1>
+      <p class="text-muted small mb-0">
+        <i class="bi bi-envelope me-1"></i>{{ user.email|default:"未設定電郵" }}
+        <span class="mx-2">|</span>
+        <i class="bi bi-telephone me-1"></i>{{ member.tel|default:"未設定電話" }}
+      </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'appliances:warranty_register' %}" class="btn btn-nt-accent btn-sm">
+        <i class="bi bi-shield-plus me-1"></i>產品保養登記
+      </a>
+      <a href="{% url 'appliances:repair_inquiry' %}" class="btn btn-nt-primary btn-sm">
+        <i class="bi bi-tools me-1"></i>提交維修查詢
+      </a>
+      <a href="{% url 'appliances:profile_edit' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-pencil-square me-1"></i>修改個人資料
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- 保養紀錄 -->
+<section class="nt-card p-4 mb-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h5 nt-heading mb-0"><i class="bi bi-shield-check text-primary me-2"></i>我的產品保養登記 ({{ warranties.count }})</h2>
+    <a href="{% url 'appliances:warranty_register' %}" class="btn btn-outline-primary btn-sm">新增保養登記</a>
+  </div>
+  {% if warranties %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>機身編號 (Serial No.)</th>
+            <th>產品</th>
+            <th>購買日期</th>
+            <th>銷售商</th>
+            <th>發票號碼</th>
+            <th>登記時間</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for w in warranties %}
+            <tr>
+              <td><code>{{ w.serial_no }}</code></td>
+              <td>
+                <a href="{% url 'appliances:product_detail' w.product.pk %}" class="text-decoration-none fw-semibold">
+                  {{ w.product.brand }} {{ w.product.name }}
+                </a>
+                <div class="small text-muted">{{ w.product.model_no }}</div>
+              </td>
+              <td>{{ w.purchase_date|date:"Y-m-d" }}</td>
+              <td>{{ w.dealer_name }}</td>
+              <td>{{ w.invoice_no }}</td>
+              <td class="small text-muted">{{ w.registered_at|date:"Y-m-d H:i" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="text-center py-4 bg-light rounded-3 border">
+      <i class="bi bi-shield-exclamation fs-2 text-muted d-block mb-2"></i>
+      <p class="mb-2 fw-semibold">您尚未有任何產品保養登記紀錄</p>
+      <p class="small text-muted mb-3">立即登記您的智匯電器產品，享受全面電子保養保障。</p>
+      <a href="{% url 'appliances:warranty_register' %}" class="btn btn-nt-accent btn-sm">立即前往保養登記</a>
+    </div>
+  {% endif %}
+</section>
+
+<!-- 維修紀錄 -->
+<section class="nt-card p-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h5 nt-heading mb-0"><i class="bi bi-tools text-primary me-2"></i>我的維修查詢紀錄 ({{ repairs.count }})</h2>
+    <a href="{% url 'appliances:repair_inquiry' %}" class="btn btn-outline-primary btn-sm">提交新維修單</a>
+  </div>
+  {% if repairs %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>單號</th>
+            <th>產品</th>
+            <th>發票號碼</th>
+            <th>故障描述</th>
+            <th>狀態</th>
+            <th class="text-end">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in repairs %}
+            <tr>
+              <td class="fw-semibold">#{{ r.pk }}</td>
+              <td>
+                <a href="{% url 'appliances:product_detail' r.product.pk %}" class="text-decoration-none fw-semibold">
+                  {{ r.product.brand }} {{ r.product.name }}
+                </a>
+                <div class="small text-muted">{{ r.product.model_no }}</div>
+              </td>
+              <td>{{ r.invoice_no }}</td>
+              <td class="small" style="max-width: 260px;">{{ r.defect_description|truncatechars:80 }}</td>
+              <td>
+                {% if r.status == 'Pending' %}
+                  <span class="badge status-pending">{{ r.get_status_display }}</span>
+                {% elif r.status == 'In Progress' %}
+                  <span class="badge status-in-progress">{{ r.get_status_display }}</span>
+                {% elif r.status == 'Completed' %}
+                  <span class="badge status-completed">{{ r.get_status_display }}</span>
+                {% else %}
+                  <span class="badge status-cancelled">{{ r.get_status_display }}</span>
+                {% endif %}
+              </td>
+              <td class="text-end">
+                {% if r.is_pending %}
+                  <div class="d-inline-flex gap-1">
+                    <a href="{% url 'appliances:repair_edit' r.pk %}" class="btn btn-outline-primary btn-sm">修改</a>
+                    <button type="button" class="btn btn-nt-danger btn-sm" data-bs-toggle="modal" data-bs-target="#cancelModal{{ r.pk }}">
+                      取消
+                    </button>
+                  </div>
+
+                  <!-- 取消確認彈窗 -->
+                  <div class="modal fade text-start" id="cancelModal{{ r.pk }}" tabindex="-1" aria-labelledby="cancelModalLabel{{ r.pk }}" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                      <div class="modal-content">
+                        <div class="modal-header">
+                          <h5 class="modal-title fw-bold" id="cancelModalLabel{{ r.pk }}">確認取消維修單 #{{ r.pk }}</h5>
+                          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="關閉"></button>
+                        </div>
+                        <div class="modal-body">
+                          您確定要取消產品「<strong>{{ r.product.name }}</strong>」的待處理維修查詢嗎？取消後將無法復原。
+                        </div>
+                        <div class="modal-footer">
+                          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">返回</button>
+                          <form method="post" action="{% url 'appliances:repair_cancel' r.pk %}" class="m-0">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-nt-danger btn-sm">確認取消維修單</button>
+                          </form>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                {% else %}
+                  <span class="small text-muted">不可變更</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="text-center py-4 bg-light rounded-3 border">
+      <i class="bi bi-wrench-adjustable fs-2 text-muted d-block mb-2"></i>
+      <p class="mb-2 fw-semibold">您目前沒有任何維修查詢紀錄</p>
+      <p class="small text-muted mb-3">如產品遇到操作或故障問題，歡迎隨時線上提交維修申請。</p>
+      <a href="{% url 'appliances:repair_inquiry' %}" class="btn btn-nt-primary btn-sm">前往維修查詢</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

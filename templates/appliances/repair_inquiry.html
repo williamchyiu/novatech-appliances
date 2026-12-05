@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}維修查詢｜智匯電器 NovaTech Appliances{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-7">
+    <div class="nt-card p-4 p-md-5">
+      <h1 class="h3 nt-heading mb-1"><i class="bi bi-tools text-primary me-2"></i>網上維修查詢</h1>
+      <p class="text-muted small mb-4">提交維修申請後，系統將即時發送確認電郵，您亦可於會員中心跟進狀態。</p>
+
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger small">{{ form.non_field_errors }}</div>
+        {% endif %}
+        {% for field in form %}
+          <div class="mb-3">
+            <label for="{{ field.id_for_label }}" class="form-label fw-semibold">{{ field.label }}</label>
+            {{ field }}
+            {% for error in field.errors %}
+              <div class="text-danger small mt-1">{{ error }}</div>
+            {% endfor %}
+          </div>
+        {% endfor %}
+        <div class="d-flex gap-2 mt-4">
+          <button type="submit" class="btn btn-nt-primary">提交維修申請</button>
+          <a href="{% url 'appliances:member_dashboard' %}" class="btn btn-outline-secondary">返回會員中心</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

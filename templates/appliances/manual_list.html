@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}說明書下載｜智匯電器 NovaTech Appliances{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h1 class="h2 nt-heading mb-1"><i class="bi bi-file-earmark-pdf-fill text-primary me-2"></i>產品說明書下載</h1>
+  <p class="text-muted mb-0">按型號、品牌或分類搜尋產品使用說明書。</p>
+</div>
+
+<form method="get" class="nt-card p-3 mb-4">
+  <div class="row g-3 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">主分類</label>
+      <select name="main_category" class="form-select">
+        <option value="">全部分類</option>
+        {% for val, label in main_categories %}
+          <option value="{{ val }}" {% if selected_main_category == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">搜尋產品型號或名稱</label>
+      <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="輸入型號 (SKU)、品牌或產品名稱...">
+    </div>
+    <div class="col-md-2 d-grid">
+      <button type="submit" class="btn btn-nt-accent"><i class="bi bi-search me-1"></i>搜尋</button>
+    </div>
+  </div>
+</form>
+
+<div class="nt-card overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>品牌</th>
+          <th>型號 / SKU</th>
+          <th>產品名稱</th>
+          <th>分類</th>
+          <th class="text-end">說明書狀態</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for product in products %}
+          <tr>
+            <td><span class="badge bg-light text-dark border">{{ product.brand|default:"NovaTech" }}</span></td>
+            <td><code>{{ product.model_no }}</code></td>
+            <td><a href="{% url 'appliances:product_detail' product.pk %}" class="text-decoration-none fw-semibold">{{ product.name }}</a></td>
+            <td class="small text-muted">{{ product.sub_category }}</td>
+            <td class="text-end">
+              {% if product.has_manual %}
+                <a href="{{ product.manual.url }}" class="btn btn-sm btn-nt-accent" target="_blank" rel="noopener">
+                  <i class="bi bi-download me-1"></i>下載 PDF
+                </a>
+              {% else %}
+                <span class="badge bg-secondary-subtle text-secondary">電子版整理中（可向維修中心索取）</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="text-center py-4 text-muted">沒有符合條件的說明書紀錄。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if page_obj.paginator.num_pages > 1 %}
+  <nav class="mt-4">
+    <ul class="pagination justify-content-center">
+      {% if page_obj.has_previous %}
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&main_category={{ selected_main_category|urlencode }}&q={{ query|urlencode }}">上一頁</a></li>
+      {% endif %}
+      <li class="page-item disabled"><span class="page-link">第 {{ page_obj.number }} / {{ page_obj.paginator.num_pages }} 頁</span></li>
+      {% if page_obj.has_next %}
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&main_category={{ selected_main_category|urlencode }}&q={{ query|urlencode }}">下一頁</a></li>
+      {% endif %}
+    </ul>
+  </nav>
+{% endif %}
+{% endblock %}

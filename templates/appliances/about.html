@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}關於我們｜智匯電器 NovaTech Appliances{% endblock %}
+
+{% block content %}
+<div class="nt-card p-4 p-md-5 mb-4">
+  <span class="badge bg-primary-subtle text-primary mb-2">ABOUT NOVATECH</span>
+  <h1 class="h2 nt-heading mb-3">關於智匯電器（NovaTech Appliances）</h1>
+  <p class="lead text-secondary">
+    智匯電器紮根香港，致力為每個家庭及辦公室引入優質、節能且耐用的家居電器、資訊科技設備與個人護理產品，並以透明、快捷的數碼化售後服務為核心承諾。
+  </p>
+  <hr class="my-4">
+  <div class="row g-4 text-center">
+    <div class="col-md-4">
+      <div class="p-4 bg-light rounded-3 border">
+        <div class="display-6 fw-bold text-primary">{{ total_products }}</div>
+        <div class="text-muted mt-1">精選電器型號</div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="p-4 bg-light rounded-3 border">
+        <div class="display-6 fw-bold text-primary">{{ total_brands }}</div>
+        <div class="text-muted mt-1">國際知名品牌</div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="p-4 bg-light rounded-3 border">
+        <div class="display-6 fw-bold text-primary">{{ total_centers }}</div>
+        <div class="text-muted mt-1">香港維修中心（港島／九龍／新界）</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-md-4">
+    <div class="nt-card p-4 h-100">
+      <i class="bi bi-shield-check fs-2 text-primary mb-3 d-block"></i>
+      <h5 class="fw-bold">網上電子保養</h5>
+      <p class="text-muted small mb-0">會員可隨時於網上登記產品機身編號及發票資料，系統自動防重複驗證並妥善保存保養紀錄。</p>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="nt-card p-4 h-100">
+      <i class="bi bi-tools fs-2 text-primary mb-3 d-block"></i>
+      <h5 class="fw-bold">即時維修跟進</h5>
+      <p class="text-muted small mb-0">線上提交故障描述並即時獲得電郵確認，於會員中心隨時修改或取消待處理維修申請。</p>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="nt-card p-4 h-100">
+      <i class="bi bi-file-earmark-pdf fs-2 text-primary mb-3 d-block"></i>
+      <h5 class="fw-bold">說明書及技術支援</h5>
+      <p class="text-muted small mb-0">集中查閱各款產品規格與說明書下載資源，配以港九新界三區專業技術團隊支援。</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

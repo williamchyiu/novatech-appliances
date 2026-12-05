@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}首頁｜智匯電器 NovaTech Appliances{% endblock %}
+
+{% block content %}
+<section class="nt-hero p-4 p-md-5 mb-5 shadow-sm">
+  <div class="row align-items-center gy-4">
+    <div class="col-lg-8">
+      <span class="badge bg-white text-primary fw-semibold mb-3 px-3 py-2">
+        <i class="bi bi-stars me-1"></i>香港信賴智能電器與售後服務平台
+      </span>
+      <h1 class="display-5 fw-bold mb-3">智匯電器 NovaTech Appliances</h1>
+      <p class="lead opacity-90 mb-4">
+        嚴選 {{ total_products|intcomma }} 款家居電器、資訊科技產品與個人護理精品，配合網上保養登記、即時維修查詢及港九新界 3 區維修中心，為您打造安心無憂的現代智慧家居。
+      </p>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'appliances:product_list' %}" class="btn btn-light text-primary fw-semibold px-4">
+          <i class="bi bi-grid-3x3-gap-fill me-1"></i>瀏覽全部產品
+        </a>
+        <a href="{% url 'appliances:product_sales' %}" class="btn btn-nt-danger fw-semibold px-4">
+          <i class="bi bi-tag-fill me-1"></i>特價專區 SALE
+        </a>
+        <a href="{% url 'appliances:warranty_register' %}" class="btn btn-outline-light px-4">
+          <i class="bi bi-shield-check me-1"></i>網上保養登記
+        </a>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="bg-white bg-opacity-10 rounded-4 p-4 border border-white border-opacity-25">
+        <h6 class="fw-bold mb-3"><i class="bi bi-grid me-2"></i>三大核心產品類別</h6>
+        <div class="d-grid gap-2">
+          <a href="{% url 'appliances:product_list' %}?main_category=Home+Appliance" class="btn btn-light btn-sm text-start d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-tv me-2 text-primary"></i>家居電器 Home Appliance</span>
+            <i class="bi bi-chevron-right"></i>
+          </a>
+          <a href="{% url 'appliances:product_list' %}?main_category=IT+Product" class="btn btn-light btn-sm text-start d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-laptop me-2 text-primary"></i>資訊科技產品 IT Product</span>
+            <i class="bi bi-chevron-right"></i>
+          </a>
+          <a href="{% url 'appliances:product_list' %}?main_category=Personal" class="btn btn-light btn-sm text-start d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-wind me-2 text-primary"></i>個人護理 Personal</span>
+            <i class="bi bi-chevron-right"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 最新產品 -->
+<section class="mb-5">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h2 class="h4 nt-heading mb-0"><i class="bi bi-lightning-charge-fill text-primary me-2"></i>最新上架產品</h2>
+      <small class="text-muted">精選焦點型號搶先一覽</small>
+    </div>
+    <a href="{% url 'appliances:product_new' %}" class="btn btn-outline-primary btn-sm">查看全部新品 <i class="bi bi-arrow-right"></i></a>
+  </div>
+  <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
+    {% for product in new_products %}
+      <div class="col">{% include "appliances/_product_card.html" %}</div>
+    {% empty %}
+      <div class="col-12"><div class="alert alert-light border">暫未有最新產品資料。</div></div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- 特價專區 -->
+<section class="mb-5">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h2 class="h4 nt-heading mb-0"><i class="bi bi-fire text-danger me-2"></i>限時特價專區</h2>
+      <small class="text-muted">精選熱賣型號優惠價發售</small>
+    </div>
+    <a href="{% url 'appliances:product_sales' %}" class="btn btn-outline-danger btn-sm">全部特價產品 <i class="bi bi-arrow-right"></i></a>
+  </div>
+  <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
+    {% for product in sale_products %}
+      <div class="col">{% include "appliances/_product_card.html" %}</div>
+    {% empty %}
+      <div class="col-12"><div class="alert alert-light border">暫未有特價產品資料。</div></div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- 售後服務亮點 -->
+<section class="nt-card p-4">
+  <div class="row gy-4 align-items-center">
+    <div class="col-lg-4">
+      <h3 class="h5 nt-heading mb-2"><i class="bi bi-geo-alt-fill me-2"></i>港九新界原廠級維修中心</h3>
+      <p class="text-muted small mb-3">三間香港維修中心覆蓋港島、九龍及新界，提供專業檢測、保養維修及技術支援。</p>
+      <a href="{% url 'appliances:service_centers' %}" class="btn btn-nt-primary btn-sm">查看維修中心詳情</a>
+    </div>
+    <div class="col-lg-8">
+      <div class="row g-3">
+        {% for center in service_centers %}
+          <div class="col-md-4">
+            <div class="p-3 bg-light rounded-3 h-100 border">
+              <span class="badge bg-primary mb-2">{{ center.get_region_display }}</span>
+              <h6 class="fw-bold mb-1">{{ center.center_name }}</h6>
+              <p class="small text-muted mb-1"><i class="bi bi-telephone me-1"></i>{{ center.tel }}</p>
+              <p class="small text-muted mb-0"><i class="bi bi-clock me-1"></i>{{ center.office_hour }}</p>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

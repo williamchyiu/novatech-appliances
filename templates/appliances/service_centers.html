@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}維修中心｜智匯電器 NovaTech Appliances{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h1 class="h2 nt-heading mb-1"><i class="bi bi-geo-alt-fill me-2"></i>香港維修中心</h1>
+    <p class="text-muted mb-0">覆蓋香港島、九龍及新界三區，歡迎親臨或先於網上提交維修查詢。</p>
+  </div>
+  <div class="btn-group" role="group" aria-label="地區篩選">
+    <a href="{% url 'appliances:service_centers' %}" class="btn btn-sm {% if not selected_region %}btn-nt-primary{% else %}btn-outline-primary{% endif %}">全部地區</a>
+    {% for code, label in region_choices %}
+      <a href="{% url 'appliances:service_centers' %}?region={{ code }}" class="btn btn-sm {% if selected_region == code %}btn-nt-primary{% else %}btn-outline-primary{% endif %}">
+        {{ label }}
+      </a>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="row g-4">
+  {% for center in centers %}
+    <div class="col-lg-4">
+      <div class="nt-card h-100 d-flex flex-column overflow-hidden">
+        <div class="p-4 flex-grow-1">
+          <span class="badge bg-primary mb-2">{{ center.get_region_display }}</span>
+          <h4 class="h5 fw-bold nt-heading mb-3">{{ center.center_name }}</h4>
+          <ul class="list-unstyled small text-secondary mb-0 d-grid gap-2">
+            <li><i class="bi bi-geo-alt text-primary me-2"></i><strong>地址：</strong>{{ center.address }}</li>
+            <li><i class="bi bi-telephone text-primary me-2"></i><strong>電話：</strong>{{ center.tel }}</li>
+            <li><i class="bi bi-envelope text-primary me-2"></i><strong>電郵：</strong><a href="mailto:{{ center.email }}">{{ center.email }}</a></li>
+            <li><i class="bi bi-clock text-primary me-2"></i><strong>營業時間：</strong>{{ center.office_hour }}</li>
+          </ul>
+        </div>
+        {% if center.map_embed_url %}
+          <div class="ratio ratio-16x9 border-top">
+            <iframe src="{{ center.map_embed_url }}" title="{{ center.center_name }} 地圖" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  {% empty %}
+    <div class="col-12">
+      <div class="alert alert-light border">暫無該地區的維修中心資料。</div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}
