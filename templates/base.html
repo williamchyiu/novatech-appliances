@@ -5,6 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}智匯電器 NovaTech Appliances{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'images/favicon.svg' %}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -20,10 +21,11 @@
     </div>
   </div>
 
-  <!-- 主導覽列（高對比深午夜藍黑 #0F172A） -->
+  <!-- 主導覽列（高質感曜石黑 #111827） -->
   <nav class="navbar navbar-expand-lg navbar-dark nt-navbar sticky-top">
     <div class="container">
       <a class="navbar-brand d-flex align-items-center gap-2 me-lg-4" href="{% url 'appliances:home' %}">
+        <img src="{% static 'images/logo.svg' %}" alt="智匯電器 NovaTech Logo" height="32" width="32" class="nt-brand-logo">
         <span>智匯電器 <span class="nt-brand-accent">NovaTech</span></span>
       </a>
       <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="切換導覽列">
@@ -92,7 +94,7 @@
               <a class="nt-nav-login" href="{% url 'login' %}">會員登入</a>
             </li>
             <li class="nav-item">
-              <a class="btn btn-nt-sky btn-sm rounded-pill px-3 py-2 text-nowrap" href="{% url 'appliances:register' %}">免費註冊</a>
+              <a class="btn btn-nt-amber btn-sm rounded-pill px-3 py-2 text-nowrap" href="{% url 'appliances:register' %}">免費註冊</a>
             </li>
           {% endif %}
         </ul>

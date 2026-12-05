@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <linearGradient id="ntAmber" x1="12" y1="12" x2="52" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FB923C"/>
+      <stop offset="100%" stop-color="#F97316"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="#111827" stroke="#F97316" stroke-width="2.5"/>
+  <!-- 幾何 N 結合智能閃電斜槓 -->
+  <path d="M18 46V19.5C18 18.67 18.67 18 19.5 18H23.2C23.85 18 24.43 18.42 24.63 19.04L33.2 35.8L29.6 35.8L37.8 46" stroke="url(#ntAmber)" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M23.5 18L36.5 34.5H30.5L40.5 46" stroke="url(#ntAmber)" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M46 18V44.5" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round"/>
+  <path d="M18 19.5V46" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round"/>
+  <!-- 智能節點圓點 -->
+  <circle cx="46" cy="18" r="4" fill="#F97316"/>
+</svg>

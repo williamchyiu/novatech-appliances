@@ -1,11 +1,11 @@
-/* 智匯電器 NovaTech Appliances — 高對比商業旗艦電器網店風格 */
+/* 智匯電器 NovaTech Appliances — 曜石黑 × 活力琥珀橙 品牌旗艦網店風格 */
 :root {
-  --nt-dark: #0F172A;
-  --nt-dark-2: #18181B;
-  --nt-primary: #1E3A8A;
-  --nt-primary-dark: #172B66;
-  --nt-accent: #3B82F6;
-  --nt-accent-hover: #2563EB;
+  --nt-dark: #111827;
+  --nt-dark-2: #1F2937;
+  --nt-primary: #F97316;
+  --nt-primary-dark: #EA580C;
+  --nt-accent: #F97316;
+  --nt-accent-hover: #EA580C;
   --nt-danger: #EF4444;
   --nt-danger-hover: #DC2626;
   --nt-bg: #FFFFFF;
@@ -38,21 +38,23 @@ main {
   flex: 1 0 auto;
 }
 
-/* 1. 頂部品牌深藍公告欄 (Announcement Bar) */
+/* 1. 頂部清爽淺灰白公告欄 (#F3F4F6) — 與曜石黑 Navbar 形成強烈一淺一深層次 */
 .nt-announcement {
-  background-color: var(--nt-primary);
-  color: rgba(255, 255, 255, 0.94);
+  background-color: #F3F4F6;
+  color: #1F2937;
+  border-bottom: 1px solid #E5E7EB;
   font-size: 0.78rem;
+  font-weight: 500;
   letter-spacing: 0.04em;
   padding: 0.45rem 0;
 }
 
-/* 高對比深午夜藍黑商業導覽列 (#0F172A) */
+/* 高質感曜石黑商業導覽列 (#111827) */
 .nt-navbar {
-  background-color: #0F172A;
-  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.18);
-  padding-top: 0.7rem;
-  padding-bottom: 0.7rem;
+  background-color: #111827;
+  box-shadow: 0 4px 20px rgba(17, 24, 39, 0.22);
+  padding-top: 0.68rem;
+  padding-bottom: 0.68rem;
   z-index: 1030;
 }
 
@@ -67,13 +69,18 @@ main {
   color: #FFFFFF;
 }
 
+.nt-brand-logo {
+  display: block;
+  border-radius: 8px;
+}
+
 .nt-brand-accent {
-  color: #38BDF8;
-  font-weight: 500;
+  color: #F97316;
+  font-weight: 600;
 }
 
 .nt-navbar .nav-link {
-  color: #E2E8F0;
+  color: #E5E7EB;
   font-weight: 500;
   font-size: 0.9rem;
   padding: 0.45rem 0.75rem;
@@ -99,10 +106,10 @@ main {
     bottom: 0.05rem;
     height: 2.5px;
     border-radius: 999px;
-    background-color: #38BDF8;
+    background-color: #F97316;
   }
   .nt-navbar .nt-nav-sale.active::after {
-    background-color: #FB7185;
+    background-color: #EF4444;
   }
 }
 
@@ -120,7 +127,7 @@ main {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background-color: #FB7185;
+  background-color: #EF4444;
   vertical-align: middle;
   margin-right: 0.35rem;
   transform: translateY(-1px);
@@ -134,7 +141,7 @@ main {
 .nt-nav-search .form-control {
   background-color: #FFFFFF;
   color: #111827;
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 999px;
   font-size: 0.85rem;
   padding: 0.44rem 2.35rem 0.44rem 1rem;
@@ -147,8 +154,8 @@ main {
 
 .nt-nav-search .form-control:focus {
   background-color: #FFFFFF;
-  border-color: #38BDF8;
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.28);
+  border-color: #F97316;
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.28);
 }
 
 .nt-nav-search-btn {
@@ -158,18 +165,18 @@ main {
   transform: translateY(-50%);
   border: none;
   background: transparent;
-  color: #334155;
+  color: #374151;
   padding: 0.2rem 0.55rem;
   border-radius: 999px;
   transition: color 0.18s ease;
 }
 
 .nt-nav-search-btn:hover {
-  color: var(--nt-primary);
+  color: #F97316;
 }
 
 .nt-nav-login {
-  color: #E2E8F0;
+  color: #E5E7EB;
   font-weight: 500;
   font-size: 0.88rem;
   text-decoration: none;
@@ -182,16 +189,17 @@ main {
   color: #FFFFFF;
 }
 
-.btn-nt-sky {
-  background-color: #3B82F6;
-  border-color: #3B82F6;
+.btn-nt-amber {
+  background-color: #F97316;
+  border-color: #F97316;
   color: #FFFFFF;
   font-weight: 600;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
-.btn-nt-sky:hover {
-  background-color: #2563EB;
-  border-color: #2563EB;
+.btn-nt-amber:hover {
+  background-color: #EA580C;
+  border-color: #EA580C;
   color: #FFFFFF;
 }
 
@@ -199,7 +207,7 @@ main {
 .nt-carousel {
   border-radius: 20px;
   overflow: hidden;
-  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.14);
+  box-shadow: 0 18px 40px rgba(17, 24, 39, 0.16);
 }
 
 .nt-slide {
@@ -213,7 +221,7 @@ main {
 }
 
 .nt-slide-1 {
-  background: linear-gradient(125deg, #0F172A 0%, #162447 52%, #1E3A8A 100%);
+  background: linear-gradient(125deg, #111827 0%, #1C1917 55%, #292524 100%);
 }
 
 .nt-slide-2 {
@@ -221,7 +229,7 @@ main {
 }
 
 .nt-slide-3 {
-  background: linear-gradient(125deg, #1E3A8A 0%, #172554 65%, #0F172A 100%);
+  background: linear-gradient(125deg, #111827 0%, #1F2937 68%, #27272A 100%);
 }
 
 .nt-slide-eyebrow {
@@ -274,12 +282,12 @@ main {
   width: 290px;
   height: 290px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(59, 130, 246, 0.38) 0%, rgba(59, 130, 246, 0) 70%);
+  background: radial-gradient(circle, rgba(249, 115, 22, 0.34) 0%, rgba(249, 115, 22, 0) 70%);
   pointer-events: none;
 }
 
 .nt-slide-1 .nt-hero-stage::before {
-  background: radial-gradient(circle, rgba(239, 68, 68, 0.32) 0%, rgba(59, 130, 246, 0.22) 45%, rgba(15, 23, 42, 0) 72%);
+  background: radial-gradient(circle, rgba(239, 68, 68, 0.32) 0%, rgba(249, 115, 22, 0.26) 45%, rgba(17, 24, 39, 0) 72%);
 }
 
 .nt-hero-product-box {
@@ -390,7 +398,7 @@ main {
   height: 56px;
   border-radius: 50%;
   background-color: #EFF6FF;
-  color: var(--nt-primary);
+  color: #1E3A8A;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -400,7 +408,7 @@ main {
 }
 
 .nt-dock-card:hover .nt-dock-icon {
-  background-color: var(--nt-primary);
+  background-color: #F97316;
   color: #FFFFFF;
   transform: scale(1.06);
 }
@@ -443,10 +451,10 @@ main {
 
 /* 4. 白底 × 深色區塊強烈視覺節奏 */
 .nt-dark-deals {
-  background: linear-gradient(135deg, #0F172A 0%, #16223D 100%);
+  background: linear-gradient(135deg, #111827 0%, #1F2937 100%);
   border-radius: 24px;
   color: #FFFFFF;
-  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.14);
+  box-shadow: 0 18px 40px rgba(17, 24, 39, 0.16);
 }
 
 .nt-hot-badge {
@@ -464,17 +472,17 @@ main {
   border-radius: 24px;
 }
 
-/* 5. 會員留客與信任區塊 (Retention Banner) */
+/* 5. 會員留客與信任區塊 (Retention Banner — 深炭黑至暖灰漸層 + 琥珀橙點綴) */
 .nt-retention {
-  background: linear-gradient(125deg, #0F172A 0%, #1E3A8A 100%);
+  background: linear-gradient(125deg, #111827 0%, #1F2937 100%);
   border-radius: 24px;
   color: #FFFFFF;
-  box-shadow: 0 18px 36px rgba(15, 23, 42, 0.14);
+  box-shadow: 0 18px 36px rgba(17, 24, 39, 0.16);
 }
 
 .nt-retention-perk {
-  background-color: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background-color: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 16px;
   padding: 1.25rem;
   height: 100%;
@@ -482,12 +490,12 @@ main {
 
 .nt-retention-perk i {
   font-size: 1.5rem;
-  color: #93C5FD;
+  color: #F97316;
 }
 
 /* Footer */
 .nt-footer {
-  background-color: #0F172A;
+  background-color: #111827;
   color: rgba(255, 255, 255, 0.72);
 }
 
@@ -742,7 +750,7 @@ main {
     padding-bottom: 0.5rem;
   }
   .nt-navbar .nav-link.active {
-    background-color: rgba(56, 189, 248, 0.16);
+    background-color: rgba(249, 115, 22, 0.18);
     border-radius: 10px;
   }
   .nt-slide {

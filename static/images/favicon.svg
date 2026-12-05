@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <linearGradient id="ntFavAmber" x1="12" y1="12" x2="52" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FB923C"/>
+      <stop offset="100%" stop-color="#F97316"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="#111827" stroke="#F97316" stroke-width="3"/>
+  <path d="M18 46V18" stroke="#FFFFFF" stroke-width="4.8" stroke-linecap="round"/>
+  <path d="M46 46V18" stroke="#FFFFFF" stroke-width="4.8" stroke-linecap="round"/>
+  <path d="M22.5 18.5L36.5 34.5H30L41.5 45.5" stroke="url(#ntFavAmber)" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="46" cy="18" r="4.5" fill="#F97316"/>
+</svg>
