@@ -18,6 +18,11 @@
   --nt-muted-light: #9CA3AF;
 }
 
+html,
+body {
+  overflow-x: hidden;
+}
+
 body {
   background-color: var(--nt-bg);
   color: var(--nt-text);
@@ -33,57 +38,81 @@ main {
   flex: 1 0 auto;
 }
 
-/* 1. 頂部深岩藍公告欄 (Announcement Bar) */
+/* 1. 頂部品牌深藍公告欄 (Announcement Bar) */
 .nt-announcement {
-  background-color: var(--nt-dark);
-  color: rgba(255, 255, 255, 0.92);
+  background-color: var(--nt-primary);
+  color: rgba(255, 255, 255, 0.94);
   font-size: 0.78rem;
   letter-spacing: 0.04em;
   padding: 0.45rem 0;
 }
 
-/* 導覽列 — 清爽白底 + 搜尋欄 */
+/* 高對比深午夜藍黑商業導覽列 (#0F172A) */
 .nt-navbar {
-  background-color: rgba(255, 255, 255, 0.95);
-  backdrop-filter: saturate(180%) blur(14px);
-  -webkit-backdrop-filter: saturate(180%) blur(14px);
-  border-bottom: 1px solid var(--nt-border);
-  padding-top: 0.65rem;
-  padding-bottom: 0.65rem;
+  background-color: #0F172A;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.18);
+  padding-top: 0.7rem;
+  padding-bottom: 0.7rem;
+  z-index: 1030;
 }
 
 .nt-navbar .navbar-brand {
-  color: var(--nt-primary);
+  color: #FFFFFF;
   font-weight: 700;
   letter-spacing: -0.02em;
   font-size: 1.15rem;
 }
 
 .nt-navbar .navbar-brand:hover {
-  color: var(--nt-primary-dark);
+  color: #FFFFFF;
+}
+
+.nt-brand-accent {
+  color: #38BDF8;
+  font-weight: 500;
 }
 
 .nt-navbar .nav-link {
-  color: var(--nt-text);
+  color: #E2E8F0;
   font-weight: 500;
   font-size: 0.9rem;
-  padding-left: 0.7rem;
-  padding-right: 0.7rem;
-  transition: color 0.18s ease;
+  padding: 0.45rem 0.75rem;
+  position: relative;
+  transition: color 0.18s ease, background-color 0.18s ease;
 }
 
-.nt-navbar .nav-link:hover,
-.nt-navbar .nav-link.active {
-  color: var(--nt-primary);
+.nt-navbar .nav-link:hover {
+  color: #FFFFFF;
 }
 
 .nt-navbar .nav-link.active {
-  font-weight: 600;
+  color: #FFFFFF !important;
+  font-weight: 700;
+}
+
+@media (min-width: 992px) {
+  .nt-navbar .nav-link.active::after {
+    content: "";
+    position: absolute;
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: 0.05rem;
+    height: 2.5px;
+    border-radius: 999px;
+    background-color: #38BDF8;
+  }
+  .nt-navbar .nt-nav-sale.active::after {
+    background-color: #FB7185;
+  }
 }
 
 .nt-nav-sale {
-  color: var(--nt-danger) !important;
+  color: #FB7185 !important;
   font-weight: 600 !important;
+}
+
+.nt-nav-sale:hover {
+  color: #FDA4AF !important;
 }
 
 .nt-sale-dot {
@@ -91,7 +120,7 @@ main {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background-color: var(--nt-danger);
+  background-color: #FB7185;
   vertical-align: middle;
   margin-right: 0.35rem;
   transform: translateY(-1px);
@@ -99,22 +128,27 @@ main {
 
 .nt-nav-search {
   position: relative;
-  min-width: 210px;
+  min-width: 215px;
 }
 
 .nt-nav-search .form-control {
-  background-color: #F3F4F6;
-  border: 1px solid transparent;
+  background-color: #FFFFFF;
+  color: #111827;
+  border: 1px solid rgba(255, 255, 255, 0.25);
   border-radius: 999px;
   font-size: 0.85rem;
-  padding: 0.42rem 2.3rem 0.42rem 0.95rem;
-  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  padding: 0.44rem 2.35rem 0.44rem 1rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.nt-nav-search .form-control::placeholder {
+  color: #6B7280;
 }
 
 .nt-nav-search .form-control:focus {
   background-color: #FFFFFF;
-  border-color: var(--nt-primary);
-  box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.1);
+  border-color: #38BDF8;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.28);
 }
 
 .nt-nav-search-btn {
@@ -124,8 +158,8 @@ main {
   transform: translateY(-50%);
   border: none;
   background: transparent;
-  color: var(--nt-muted);
-  padding: 0.2rem 0.5rem;
+  color: #334155;
+  padding: 0.2rem 0.55rem;
   border-radius: 999px;
   transition: color 0.18s ease;
 }
@@ -135,16 +169,30 @@ main {
 }
 
 .nt-nav-login {
-  color: var(--nt-text);
+  color: #E2E8F0;
   font-weight: 500;
   font-size: 0.88rem;
   text-decoration: none;
-  padding: 0.4rem 0.6rem;
+  padding: 0.45rem 0.65rem;
   white-space: nowrap;
+  transition: color 0.18s ease;
 }
 
 .nt-nav-login:hover {
-  color: var(--nt-primary);
+  color: #FFFFFF;
+}
+
+.btn-nt-sky {
+  background-color: #3B82F6;
+  border-color: #3B82F6;
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+.btn-nt-sky:hover {
+  background-color: #2563EB;
+  border-color: #2563EB;
+  color: #FFFFFF;
 }
 
 /* 2. 高對比走馬燈重點海報 (Hero Carousel) */
@@ -161,6 +209,7 @@ main {
   position: relative;
   overflow: hidden;
   color: #FFFFFF;
+  padding: 3rem 84px;
 }
 
 .nt-slide-1 {
@@ -337,22 +386,23 @@ main {
 }
 
 .nt-dock-icon {
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
   background-color: #EFF6FF;
   color: var(--nt-primary);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.35rem;
-  margin-bottom: 0.65rem;
-  transition: background-color 0.22s ease, color 0.22s ease;
+  font-size: 1.55rem;
+  margin-bottom: 0.7rem;
+  transition: background-color 0.22s ease, color 0.22s ease, transform 0.22s ease;
 }
 
 .nt-dock-card:hover .nt-dock-icon {
   background-color: var(--nt-primary);
   color: #FFFFFF;
+  transform: scale(1.06);
 }
 
 .nt-dock-card-sale .nt-dock-icon {
@@ -367,6 +417,21 @@ main {
 
 .nt-dock-card-sale:hover .nt-dock-icon {
   background-color: var(--nt-danger);
+  color: #FFFFFF;
+}
+
+.nt-dock-card-care .nt-dock-icon {
+  background-color: #ECFDF5;
+  color: #059669;
+}
+
+.nt-dock-card-care:hover {
+  border-color: #059669;
+  color: #059669;
+}
+
+.nt-dock-card-care:hover .nt-dock-icon {
+  background-color: #059669;
   color: #FFFFFF;
 }
 
@@ -672,11 +737,43 @@ main {
 }
 
 @media (max-width: 991.98px) {
+  .nt-navbar .navbar-collapse {
+    padding-top: 0.75rem;
+    padding-bottom: 0.5rem;
+  }
+  .nt-navbar .nav-link.active {
+    background-color: rgba(56, 189, 248, 0.16);
+    border-radius: 10px;
+  }
   .nt-slide {
     min-height: auto;
+    padding: 2.25rem 3.5rem 3.25rem;
   }
   .nt-nav-search {
     width: 100%;
-    margin: 0.5rem 0;
+    margin: 0.75rem 0;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .nt-slide {
+    padding: 1.75rem 1.25rem 3.25rem;
+  }
+  .nt-slide-title {
+    font-size: 1.6rem;
+  }
+  .nt-carousel .carousel-control-prev,
+  .nt-carousel .carousel-control-next {
+    width: 32px;
+    height: 32px;
+    margin: 0 0.35rem;
+  }
+  .nt-dock-card {
+    padding: 0.9rem 0.5rem;
+  }
+  .nt-dock-icon {
+    width: 48px;
+    height: 48px;
+    font-size: 1.35rem;
   }
 }

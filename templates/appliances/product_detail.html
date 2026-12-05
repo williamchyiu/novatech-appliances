@@ -48,10 +48,10 @@
 
       <div class="p-3 bg-light rounded-3 border mb-4">
         {% if product.is_special_sale and product.sale_price %}
-          <div class="nt-price-original mb-1">建議零售價：HK${{ product.price|floatformat:0|intcomma }}</div>
-          <div class="fs-2 fw-bold text-danger">特價 HK${{ product.sale_price|floatformat:0|intcomma }}</div>
+          <div class="nt-price-original mb-1">建議零售價：HK${{ product.price|floatformat:0|intcomma:False }}</div>
+          <div class="fs-2 fw-bold text-danger" style="font-variant-numeric: tabular-nums;">特價 HK${{ product.sale_price|floatformat:0|intcomma:False }}</div>
         {% else %}
-          <div class="fs-2 fw-bold text-primary">HK${{ product.price|floatformat:0|intcomma }}</div>
+          <div class="fs-2 fw-bold text-primary" style="font-variant-numeric: tabular-nums;">HK${{ product.price|floatformat:0|intcomma:False }}</div>
         {% endif %}
       </div>
 

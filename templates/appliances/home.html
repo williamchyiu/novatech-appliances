@@ -15,7 +15,7 @@
     <div class="carousel-inner">
       <!-- Slide 1: 皇牌電器限時激減 -->
       <div class="carousel-item active">
-        <div class="nt-slide nt-slide-1 px-4 px-md-5 py-5">
+        <div class="nt-slide nt-slide-1">
           <div class="row align-items-center g-4 w-100 mx-auto">
             <div class="col-lg-7">
               <span class="nt-slide-eyebrow nt-slide-eyebrow-hot mb-3">
@@ -30,36 +30,34 @@
                   立即搶購特價專區 <i class="bi bi-arrow-right ms-1"></i>
                 </a>
                 <a href="{% url 'appliances:product_list' %}" class="btn btn-outline-light btn-lg rounded-pill px-4">
-                  瀏覽全部 {{ total_products|intcomma }} 款
+                  瀏覽全部 {{ total_products|intcomma:False }} 款
                 </a>
               </div>
             </div>
             <div class="col-lg-5">
               <div class="nt-hero-stage">
-                {% with featured_sale=sale_products.0 %}
-                  {% if featured_sale %}
-                    <a href="{% url 'appliances:product_detail' featured_sale.pk %}" class="nt-hero-product-box">
-                      <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="nt-product-meta">{{ featured_sale.brand|default:"NOVATECH" }}</span>
-                        <span class="nt-pill-sale">
-                          {% if featured_sale.discount_percent %}-{{ featured_sale.discount_percent }}%{% else %}HOT{% endif %}
-                        </span>
-                      </div>
-                      <div class="nt-hero-product-img">
-                        {% if featured_sale.has_photo %}
-                          <img src="{{ featured_sale.photo.url }}" alt="{{ featured_sale.name }}">
-                        {% else %}
-                          <img src="{% static 'images/product-placeholder.svg' %}" alt="{{ featured_sale.name }}">
-                        {% endif %}
-                      </div>
-                      <div class="fw-semibold small text-truncate mb-1">{{ featured_sale.name }}</div>
-                      <div class="d-flex align-items-baseline gap-2">
-                        <span class="nt-price-sale">HK${{ featured_sale.sale_price|floatformat:0|intcomma }}</span>
-                        <span class="nt-price-original">HK${{ featured_sale.price|floatformat:0|intcomma }}</span>
-                      </div>
-                    </a>
-                  {% endif %}
-                {% endwith %}
+                {% if hero_sale_product %}
+                  <a href="{% url 'appliances:product_detail' hero_sale_product.pk %}" class="nt-hero-product-box">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                      <span class="nt-product-meta">{{ hero_sale_product.brand|default:"NOVATECH" }}</span>
+                      <span class="nt-pill-sale">
+                        {% if hero_sale_product.discount_percent %}-{{ hero_sale_product.discount_percent }}%{% else %}HOT{% endif %}
+                      </span>
+                    </div>
+                    <div class="nt-hero-product-img">
+                      {% if hero_sale_product.has_photo %}
+                        <img src="{{ hero_sale_product.photo.url }}" alt="{{ hero_sale_product.name }}">
+                      {% else %}
+                        <img src="{% static 'images/product-placeholder.svg' %}" alt="{{ hero_sale_product.name }}">
+                      {% endif %}
+                    </div>
+                    <div class="fw-semibold small text-truncate mb-1">{{ hero_sale_product.name }}</div>
+                    <div class="d-flex align-items-baseline gap-2">
+                      <span class="nt-price-sale">HK${{ hero_sale_product.sale_price|floatformat:0|intcomma:False }}</span>
+                      <span class="nt-price-original">HK${{ hero_sale_product.price|floatformat:0|intcomma:False }}</span>
+                    </div>
+                  </a>
+                {% endif %}
               </div>
             </div>
           </div>
@@ -68,7 +66,7 @@
 
       <!-- Slide 2: 全新系列登場 -->
       <div class="carousel-item">
-        <div class="nt-slide nt-slide-2 px-4 px-md-5 py-5">
+        <div class="nt-slide nt-slide-2">
           <div class="row align-items-center g-4 w-100 mx-auto">
             <div class="col-lg-7">
               <span class="nt-slide-eyebrow mb-3">
@@ -86,25 +84,23 @@
             </div>
             <div class="col-lg-5">
               <div class="nt-hero-stage">
-                {% with featured_new=new_products.0 %}
-                  {% if featured_new %}
-                    <a href="{% url 'appliances:product_detail' featured_new.pk %}" class="nt-hero-product-box">
-                      <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="nt-product-meta">{{ featured_new.brand|default:"NOVATECH" }}</span>
-                        <span class="nt-pill-new">NEW</span>
-                      </div>
-                      <div class="nt-hero-product-img">
-                        {% if featured_new.has_photo %}
-                          <img src="{{ featured_new.photo.url }}" alt="{{ featured_new.name }}">
-                        {% else %}
-                          <img src="{% static 'images/product-placeholder.svg' %}" alt="{{ featured_new.name }}">
-                        {% endif %}
-                      </div>
-                      <div class="fw-semibold small text-truncate mb-1">{{ featured_new.name }}</div>
-                      <div class="nt-price-regular">HK${{ featured_new.display_price|floatformat:0|intcomma }}</div>
-                    </a>
-                  {% endif %}
-                {% endwith %}
+                {% if hero_new_product %}
+                  <a href="{% url 'appliances:product_detail' hero_new_product.pk %}" class="nt-hero-product-box">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                      <span class="nt-product-meta">{{ hero_new_product.brand|default:"NOVATECH" }}</span>
+                      <span class="nt-pill-new">NEW</span>
+                    </div>
+                    <div class="nt-hero-product-img">
+                      {% if hero_new_product.has_photo %}
+                        <img src="{{ hero_new_product.photo.url }}" alt="{{ hero_new_product.name }}">
+                      {% else %}
+                        <img src="{% static 'images/product-placeholder.svg' %}" alt="{{ hero_new_product.name }}">
+                      {% endif %}
+                    </div>
+                    <div class="fw-semibold small text-truncate mb-1">{{ hero_new_product.name }}</div>
+                    <div class="nt-price-regular">HK${{ hero_new_product.display_price|floatformat:0|intcomma:False }}</div>
+                  </a>
+                {% endif %}
               </div>
             </div>
           </div>
@@ -113,7 +109,7 @@
 
       <!-- Slide 3: 一鍵網上保養・全港售後支援 -->
       <div class="carousel-item">
-        <div class="nt-slide nt-slide-3 px-4 px-md-5 py-5">
+        <div class="nt-slide nt-slide-3">
           <div class="row align-items-center g-4 w-100 mx-auto">
             <div class="col-lg-7">
               <span class="nt-slide-eyebrow mb-3">
@@ -191,19 +187,19 @@
       </a>
     </div>
     <div class="col">
-      <a href="{% url 'appliances:warranty_register' %}" class="nt-dock-card">
+      <a href="{% url 'appliances:warranty_register' %}" class="nt-dock-card nt-dock-card-care">
         <div class="nt-dock-icon"><i class="bi bi-shield-check"></i></div>
         <div class="nt-dock-label">網上保養</div>
       </a>
     </div>
     <div class="col">
-      <a href="{% url 'appliances:repair_inquiry' %}" class="nt-dock-card">
+      <a href="{% url 'appliances:repair_inquiry' %}" class="nt-dock-card nt-dock-card-care">
         <div class="nt-dock-icon"><i class="bi bi-tools"></i></div>
         <div class="nt-dock-label">維修查詢</div>
       </a>
     </div>
     <div class="col">
-      <a href="{% url 'appliances:manual_list' %}" class="nt-dock-card">
+      <a href="{% url 'appliances:manual_list' %}" class="nt-dock-card nt-dock-card-care">
         <div class="nt-dock-icon"><i class="bi bi-file-earmark-pdf"></i></div>
         <div class="nt-dock-label">說明書下載</div>
       </a>

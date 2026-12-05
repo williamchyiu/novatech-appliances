@@ -26,10 +26,10 @@
     </h6>
     <div class="mt-auto d-flex align-items-baseline gap-2">
       {% if product.is_special_sale and product.sale_price %}
-        <span class="nt-price-sale">HK${{ product.sale_price|floatformat:0|intcomma }}</span>
-        <span class="nt-price-original">HK${{ product.price|floatformat:0|intcomma }}</span>
+        <span class="nt-price-sale">HK${{ product.sale_price|floatformat:0|intcomma:False }}</span>
+        <span class="nt-price-original">HK${{ product.price|floatformat:0|intcomma:False }}</span>
       {% else %}
-        <span class="nt-price-regular">HK${{ product.price|floatformat:0|intcomma }}</span>
+        <span class="nt-price-regular">HK${{ product.price|floatformat:0|intcomma:False }}</span>
       {% endif %}
     </div>
   </div>

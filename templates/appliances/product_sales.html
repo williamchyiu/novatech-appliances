@@ -8,7 +8,7 @@
     <h1 class="h2 nt-heading mb-1">
       <span class="badge badge-nt-sale me-2">SALE</span>特價專區
     </h1>
-    <p class="text-muted mb-0">共 {{ total_matched|intcomma }} 款特惠電器，原價刪除線標示清晰透明</p>
+    <p class="text-muted mb-0">共 {{ total_matched|intcomma:False }} 款特惠電器，原價刪除線標示清晰透明</p>
   </div>
   <a href="{% url 'appliances:product_list' %}" class="btn btn-outline-primary btn-sm">瀏覽全部目錄</a>
 </div>

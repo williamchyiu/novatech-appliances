@@ -6,7 +6,7 @@ from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.core.mail import send_mail
 from django.core.paginator import Paginator
-from django.db.models import Count, Q
+from django.db.models import Count, F, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -34,7 +34,29 @@ def _get_or_create_member(user):
 
 def home(request):
     new_products = Product.objects.filter(is_new=True).order_by('-id')[:8]
-    sale_products = Product.objects.filter(is_special_sale=True, sale_price__isnull=False).order_by('sale_price')[:8]
+    sale_qs = (
+        Product.objects.filter(is_special_sale=True, sale_price__isnull=False)
+        .annotate(discount_amount=F('price') - F('sale_price'))
+        .order_by('-discount_amount', '-price')
+    )
+    sale_products = sale_qs[:8]
+
+    hero_sale_product = (
+        sale_qs.filter(price__gte=500)
+        .exclude(photo='')
+        .exclude(photo__isnull=True)
+        .first()
+        or sale_qs.first()
+    )
+    hero_new_product = (
+        Product.objects.filter(is_new=True)
+        .exclude(photo='')
+        .exclude(photo__isnull=True)
+        .order_by('-price')
+        .first()
+        or new_products.first()
+    )
+
     category_stats = (
         Product.objects.values('main_category')
         .annotate(total=Count('id'))
@@ -44,6 +66,8 @@ def home(request):
     context = {
         'new_products': new_products,
         'sale_products': sale_products,
+        'hero_sale_product': hero_sale_product,
+        'hero_new_product': hero_new_product,
         'category_stats': category_stats,
         'service_centers': service_centers,
         'total_products': Product.objects.count(),

@@ -6,7 +6,7 @@
 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
   <div>
     <h1 class="h2 nt-heading mb-1"><i class="bi bi-grid-3x3-gap-fill me-2"></i>產品目錄</h1>
-    <p class="text-muted mb-0">共找到 <strong>{{ total_matched|intcomma }}</strong> 款產品</p>
+    <p class="text-muted mb-0">共找到 <strong>{{ total_matched|intcomma:False }}</strong> 款產品</p>
   </div>
   <div class="d-flex gap-2 mt-2 mt-md-0">
     <a href="{% url 'appliances:product_new' %}" class="btn btn-outline-primary btn-sm">最新產品</a>

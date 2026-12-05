@@ -20,22 +20,22 @@
     </div>
   </div>
 
-  <!-- 主導覽列 -->
-  <nav class="navbar navbar-expand-lg navbar-light nt-navbar sticky-top">
+  <!-- 主導覽列（高對比深午夜藍黑 #0F172A） -->
+  <nav class="navbar navbar-expand-lg navbar-dark nt-navbar sticky-top">
     <div class="container">
       <a class="navbar-brand d-flex align-items-center gap-2 me-lg-4" href="{% url 'appliances:home' %}">
-        <span>智匯電器 <span class="fw-normal opacity-75">NovaTech</span></span>
+        <span>智匯電器 <span class="nt-brand-accent">NovaTech</span></span>
       </a>
       <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="切換導覽列">
         <span class="navbar-toggler-icon"></span>
       </button>
       <div class="collapse navbar-collapse" id="mainNavbar">
-        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-1 gap-lg-0">
           <li class="nav-item">
             <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'appliances:home' %}">首頁</a>
           </li>
           <li class="nav-item">
-            <a class="nav-link {% if request.resolver_match.url_name == 'product_list' %}active{% endif %}" href="{% url 'appliances:product_list' %}">產品目錄</a>
+            <a class="nav-link {% if request.resolver_match.url_name == 'product_list' or request.resolver_match.url_name == 'product_detail' %}active{% endif %}" href="{% url 'appliances:product_list' %}">產品目錄</a>
           </li>
           <li class="nav-item">
             <a class="nav-link {% if request.resolver_match.url_name == 'product_new' %}active{% endif %}" href="{% url 'appliances:product_new' %}">最新產品</a>
@@ -54,7 +54,7 @@
           </li>
         </ul>
 
-        <!-- 全站產品快速搜尋欄 -->
+        <!-- 全站產品快速搜尋欄（純白圓角輸入框） -->
         <form method="get" action="{% url 'appliances:product_list' %}" class="nt-nav-search me-lg-3" role="search">
           <input type="search" name="q" value="{{ request.GET.q|default:'' }}" class="form-control" placeholder="搜尋型號、品牌、電器..." aria-label="搜尋產品">
           <button type="submit" class="nt-nav-search-btn" aria-label="搜尋">
@@ -62,10 +62,10 @@
           </button>
         </form>
 
-        <ul class="navbar-nav align-items-lg-center gap-2">
+        <ul class="navbar-nav align-items-lg-center gap-2 mt-2 mt-lg-0">
           {% if user.is_authenticated %}
             <li class="nav-item dropdown">
-              <a class="nav-link dropdown-toggle d-flex align-items-center gap-1" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <a class="nav-link dropdown-toggle d-flex align-items-center gap-1 {% if request.resolver_match.url_name == 'member_dashboard' or request.resolver_match.url_name == 'profile_edit' %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                 <i class="bi bi-person-circle"></i>
                 <span>{{ user.username }}</span>
               </a>
@@ -92,7 +92,7 @@
               <a class="nt-nav-login" href="{% url 'login' %}">會員登入</a>
             </li>
             <li class="nav-item">
-              <a class="btn btn-nt-primary btn-sm rounded-pill px-3 py-2 text-nowrap" href="{% url 'appliances:register' %}">免費註冊</a>
+              <a class="btn btn-nt-sky btn-sm rounded-pill px-3 py-2 text-nowrap" href="{% url 'appliances:register' %}">免費註冊</a>
             </li>
           {% endif %}
         </ul>
