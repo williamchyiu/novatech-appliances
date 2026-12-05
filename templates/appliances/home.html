@@ -1,67 +1,244 @@
 {% extends "base.html" %}
-{% load humanize %}
+{% load static humanize %}
 {% block title %}首頁｜智匯電器 NovaTech Appliances{% endblock %}
 
 {% block content %}
-<!-- Hero Banner — 極簡留白霧灰大圓角 -->
-<section class="nt-hero p-4 p-md-5 my-3 my-md-4">
-  <div class="row align-items-center g-4 g-lg-5">
-    <div class="col-lg-6">
-      <div class="nt-hero-eyebrow mb-2">NOVATECH APPLIANCES HONG KONG</div>
-      <h1 class="display-5 nt-hero-title mb-3">簡約智能，融入每個日常空間</h1>
-      <p class="nt-hero-subtitle mb-4">
-        精選 {{ total_products|intcomma }} 款家居電器、資訊科技與個人護理產品，配以網上電子保養登記及港九新界原廠級維修服務，讓生活回歸純粹與安心。
-      </p>
-      <div class="d-flex flex-wrap gap-3">
-        <a href="{% url 'appliances:product_list' %}" class="btn btn-nt-primary rounded-pill px-4 py-2">
-          瀏覽全部產品
-        </a>
-        <a href="{% url 'appliances:warranty_register' %}" class="btn btn-nt-outline rounded-pill px-4 py-2">
-          網上保養登記
-        </a>
+<!-- 1. 高對比走馬燈重點海報 (Bootstrap 5 Carousel) -->
+<section class="mb-4">
+  <div id="heroCarousel" class="carousel slide nt-carousel" data-bs-ride="carousel" data-bs-interval="5500">
+    <div class="carousel-indicators">
+      <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="0" class="active" aria-current="true" aria-label="限時特價海報"></button>
+      <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="1" aria-label="全新系列海報"></button>
+      <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="2" aria-label="網上保養海報"></button>
+    </div>
+
+    <div class="carousel-inner">
+      <!-- Slide 1: 皇牌電器限時激減 -->
+      <div class="carousel-item active">
+        <div class="nt-slide nt-slide-1 px-4 px-md-5 py-5">
+          <div class="row align-items-center g-4 w-100 mx-auto">
+            <div class="col-lg-7">
+              <span class="nt-slide-eyebrow nt-slide-eyebrow-hot mb-3">
+                <i class="bi bi-fire"></i>LIMITED TIME OFFER
+              </span>
+              <h1 class="nt-slide-title mb-3">皇牌電器限時激減</h1>
+              <p class="nt-slide-desc mb-4">
+                精選多款原裝行貨電視、變頻雪櫃、洗衣機及高速護髮風筒，限時優惠價發售，全部享香港原廠保養保障。
+              </p>
+              <div class="d-flex flex-wrap gap-3">
+                <a href="{% url 'appliances:product_sales' %}" class="btn btn-nt-danger btn-lg rounded-pill px-4">
+                  立即搶購特價專區 <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+                <a href="{% url 'appliances:product_list' %}" class="btn btn-outline-light btn-lg rounded-pill px-4">
+                  瀏覽全部 {{ total_products|intcomma }} 款
+                </a>
+              </div>
+            </div>
+            <div class="col-lg-5">
+              <div class="nt-hero-stage">
+                {% with featured_sale=sale_products.0 %}
+                  {% if featured_sale %}
+                    <a href="{% url 'appliances:product_detail' featured_sale.pk %}" class="nt-hero-product-box">
+                      <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="nt-product-meta">{{ featured_sale.brand|default:"NOVATECH" }}</span>
+                        <span class="nt-pill-sale">
+                          {% if featured_sale.discount_percent %}-{{ featured_sale.discount_percent }}%{% else %}HOT{% endif %}
+                        </span>
+                      </div>
+                      <div class="nt-hero-product-img">
+                        {% if featured_sale.has_photo %}
+                          <img src="{{ featured_sale.photo.url }}" alt="{{ featured_sale.name }}">
+                        {% else %}
+                          <img src="{% static 'images/product-placeholder.svg' %}" alt="{{ featured_sale.name }}">
+                        {% endif %}
+                      </div>
+                      <div class="fw-semibold small text-truncate mb-1">{{ featured_sale.name }}</div>
+                      <div class="d-flex align-items-baseline gap-2">
+                        <span class="nt-price-sale">HK${{ featured_sale.sale_price|floatformat:0|intcomma }}</span>
+                        <span class="nt-price-original">HK${{ featured_sale.price|floatformat:0|intcomma }}</span>
+                      </div>
+                    </a>
+                  {% endif %}
+                {% endwith %}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Slide 2: 全新系列登場 -->
+      <div class="carousel-item">
+        <div class="nt-slide nt-slide-2 px-4 px-md-5 py-5">
+          <div class="row align-items-center g-4 w-100 mx-auto">
+            <div class="col-lg-7">
+              <span class="nt-slide-eyebrow mb-3">
+                <i class="bi bi-stars"></i>NEW ARRIVALS 2026
+              </span>
+              <h2 class="nt-slide-title mb-3">全新系列登場</h2>
+              <p class="nt-slide-desc mb-4">
+                緊貼最新智能家電、Copilot+ AI 筆記型電腦及個人護理旗艦新品，極致工藝全面升級您的居家與工作體驗。
+              </p>
+              <div class="d-flex flex-wrap gap-3">
+                <a href="{% url 'appliances:product_new' %}" class="btn btn-light text-dark fw-semibold btn-lg rounded-pill px-4">
+                  探索最新上架 <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+              </div>
+            </div>
+            <div class="col-lg-5">
+              <div class="nt-hero-stage">
+                {% with featured_new=new_products.0 %}
+                  {% if featured_new %}
+                    <a href="{% url 'appliances:product_detail' featured_new.pk %}" class="nt-hero-product-box">
+                      <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="nt-product-meta">{{ featured_new.brand|default:"NOVATECH" }}</span>
+                        <span class="nt-pill-new">NEW</span>
+                      </div>
+                      <div class="nt-hero-product-img">
+                        {% if featured_new.has_photo %}
+                          <img src="{{ featured_new.photo.url }}" alt="{{ featured_new.name }}">
+                        {% else %}
+                          <img src="{% static 'images/product-placeholder.svg' %}" alt="{{ featured_new.name }}">
+                        {% endif %}
+                      </div>
+                      <div class="fw-semibold small text-truncate mb-1">{{ featured_new.name }}</div>
+                      <div class="nt-price-regular">HK${{ featured_new.display_price|floatformat:0|intcomma }}</div>
+                    </a>
+                  {% endif %}
+                {% endwith %}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Slide 3: 一鍵網上保養・全港售後支援 -->
+      <div class="carousel-item">
+        <div class="nt-slide nt-slide-3 px-4 px-md-5 py-5">
+          <div class="row align-items-center g-4 w-100 mx-auto">
+            <div class="col-lg-7">
+              <span class="nt-slide-eyebrow mb-3">
+                <i class="bi bi-shield-check"></i>NOVATECH CARE+
+              </span>
+              <h2 class="nt-slide-title mb-3">一鍵網上保養・全港售後支援</h2>
+              <p class="nt-slide-desc mb-4">
+                線上登記產品機身編號永久留存電子紀錄，提交維修申請即時發送確認電郵，並由港島、九龍及新界 3 區維修中心提供原廠級專業支援。
+              </p>
+              <div class="d-flex flex-wrap gap-3">
+                <a href="{% url 'appliances:warranty_register' %}" class="btn btn-light text-primary fw-semibold btn-lg rounded-pill px-4">
+                  立即登記保養
+                </a>
+                <a href="{% url 'appliances:member_dashboard' %}" class="btn btn-outline-light btn-lg rounded-pill px-4">
+                  查詢維修進度
+                </a>
+              </div>
+            </div>
+            <div class="col-lg-5">
+              <div class="row g-3">
+                {% for center in service_centers %}
+                  <div class="col-12">
+                    <div class="p-3 rounded-4" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18);">
+                      <div class="d-flex justify-content-between align-items-center">
+                        <strong class="text-white small">{{ center.center_name }}</strong>
+                        <span class="badge bg-light text-primary">{{ center.get_region_display }}</span>
+                      </div>
+                      <div class="small text-white-50 mt-1">
+                        <i class="bi bi-telephone me-1"></i>{{ center.tel }} &middot; {{ center.office_hour }}
+                      </div>
+                    </div>
+                  </div>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
-    <div class="col-lg-6">
-      <div class="row row-cols-1 row-cols-sm-3 g-3">
-        <div class="col">
-          <a href="{% url 'appliances:product_list' %}?main_category=Home+Appliance" class="nt-cat-tile">
-            <i class="bi bi-tv nt-cat-tile-icon"></i>
-            <div>
-              <div class="nt-cat-tile-title">家居電器</div>
-              <div class="nt-cat-tile-sub">Home Appliance</div>
-            </div>
-          </a>
-        </div>
-        <div class="col">
-          <a href="{% url 'appliances:product_list' %}?main_category=IT+Product" class="nt-cat-tile">
-            <i class="bi bi-laptop nt-cat-tile-icon"></i>
-            <div>
-              <div class="nt-cat-tile-title">資訊科技</div>
-              <div class="nt-cat-tile-sub">IT Product</div>
-            </div>
-          </a>
-        </div>
-        <div class="col">
-          <a href="{% url 'appliances:product_list' %}?main_category=Personal" class="nt-cat-tile">
-            <i class="bi bi-wind nt-cat-tile-icon"></i>
-            <div>
-              <div class="nt-cat-tile-title">個人護理</div>
-              <div class="nt-cat-tile-sub">Personal</div>
-            </div>
-          </a>
-        </div>
-      </div>
+    <button class="carousel-control-prev" type="button" data-bs-target="#heroCarousel" data-bs-slide="prev" aria-label="上一張海報">
+      <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+    </button>
+    <button class="carousel-control-next" type="button" data-bs-target="#heroCarousel" data-bs-slide="next" aria-label="下一張海報">
+      <span class="carousel-control-next-icon" aria-hidden="true"></span>
+    </button>
+  </div>
+</section>
+
+<!-- 2. 視覺快捷動線列 (Wayfinding Dock) -->
+<section class="my-4 py-2">
+  <div class="row row-cols-2 row-cols-sm-4 row-cols-lg-7 g-3 justify-content-center">
+    <div class="col">
+      <a href="{% url 'appliances:product_list' %}?main_category=Home+Appliance" class="nt-dock-card">
+        <div class="nt-dock-icon"><i class="bi bi-tv"></i></div>
+        <div class="nt-dock-label">家居電器</div>
+      </a>
+    </div>
+    <div class="col">
+      <a href="{% url 'appliances:product_list' %}?main_category=IT+Product" class="nt-dock-card">
+        <div class="nt-dock-icon"><i class="bi bi-laptop"></i></div>
+        <div class="nt-dock-label">資訊科技</div>
+      </a>
+    </div>
+    <div class="col">
+      <a href="{% url 'appliances:product_list' %}?main_category=Personal" class="nt-dock-card">
+        <div class="nt-dock-icon"><i class="bi bi-wind"></i></div>
+        <div class="nt-dock-label">個人護理</div>
+      </a>
+    </div>
+    <div class="col">
+      <a href="{% url 'appliances:product_sales' %}" class="nt-dock-card nt-dock-card-sale">
+        <div class="nt-dock-icon"><i class="bi bi-tag-fill"></i></div>
+        <div class="nt-dock-label">特價專區</div>
+      </a>
+    </div>
+    <div class="col">
+      <a href="{% url 'appliances:warranty_register' %}" class="nt-dock-card">
+        <div class="nt-dock-icon"><i class="bi bi-shield-check"></i></div>
+        <div class="nt-dock-label">網上保養</div>
+      </a>
+    </div>
+    <div class="col">
+      <a href="{% url 'appliances:repair_inquiry' %}" class="nt-dock-card">
+        <div class="nt-dock-icon"><i class="bi bi-tools"></i></div>
+        <div class="nt-dock-label">維修查詢</div>
+      </a>
+    </div>
+    <div class="col">
+      <a href="{% url 'appliances:manual_list' %}" class="nt-dock-card">
+        <div class="nt-dock-icon"><i class="bi bi-file-earmark-pdf"></i></div>
+        <div class="nt-dock-label">說明書下載</div>
+      </a>
     </div>
   </div>
 </section>
 
-<!-- 最新產品 -->
-<section class="my-5 py-4">
-  <div class="d-flex justify-content-between align-items-end mb-4">
+<!-- 3. 高對比深色特價焦點區 (HOT DEALS) -->
+<section class="nt-dark-deals p-4 p-md-5 my-5">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-2 mb-4">
     <div>
+      <span class="nt-hot-badge d-inline-block mb-2">HOT DEALS</span>
+      <h2 class="h3 fw-bold text-white mb-1">限時特價焦點</h2>
+      <p class="small text-white-50 mb-0">人氣品牌型號震撼優惠，數量有限售完即止</p>
+    </div>
+    <a href="{% url 'appliances:product_sales' %}" class="btn btn-outline-light btn-sm rounded-pill px-3">
+      瀏覽全部特價 <i class="bi bi-arrow-right ms-1"></i>
+    </a>
+  </div>
+  <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
+    {% for product in sale_products|slice:":4" %}
+      <div class="col">{% include "appliances/_product_card.html" %}</div>
+    {% empty %}
+      <div class="col-12"><div class="text-white-50 py-3">暫未有特價產品資料。</div></div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- 4. 淺灰底最新上架產品（與深色區塊形成強烈視覺對比） -->
+<section class="nt-light-band p-4 p-md-5 my-5">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-2 mb-4">
+    <div>
+      <div class="nt-product-meta mb-1" style="color: var(--nt-primary);">NEW ARRIVALS</div>
       <h2 class="h3 nt-heading mb-1">最新上架產品</h2>
-      <p class="nt-section-subtitle mb-0">精選焦點型號搶先一覽</p>
+      <p class="nt-section-subtitle mb-0">精選焦點新品，搶先體驗最新科技</p>
     </div>
     <a href="{% url 'appliances:product_new' %}" class="nt-link-subtle">
       查看全部新品 <i class="bi bi-arrow-right ms-1"></i>
@@ -71,54 +248,52 @@
     {% for product in new_products %}
       <div class="col">{% include "appliances/_product_card.html" %}</div>
     {% empty %}
-      <div class="col-12"><div class="text-muted py-4">暫未有最新產品資料。</div></div>
+      <div class="col-12"><div class="text-muted py-3">暫未有最新產品資料。</div></div>
     {% endfor %}
   </div>
 </section>
 
-<!-- 特價專區 -->
-<section class="my-5 py-4">
-  <div class="d-flex justify-content-between align-items-end mb-4">
-    <div>
-      <h2 class="h3 nt-heading mb-1">限時特價專區</h2>
-      <p class="nt-section-subtitle mb-0">精選熱賣型號優惠價發售</p>
+<!-- 5. 會員留客與信任區塊 (Retention Banner) -->
+<section class="nt-retention p-4 p-md-5 my-5">
+  <div class="row align-items-center g-4">
+    <div class="col-lg-5">
+      <span class="nt-slide-eyebrow mb-3"><i class="bi bi-award"></i>NOVATECH MEMBERSHIP</span>
+      <h2 class="h2 fw-bold text-white mb-3">成為 NovaTech 會員</h2>
+      <p class="text-white-50 mb-4">
+        免費註冊專屬會員帳號，一站式管理您的所有電器保養證明、維修申請進度與獨家優惠資訊。
+      </p>
+      <div class="d-flex flex-wrap gap-3">
+        <a href="{% url 'appliances:register' %}" class="btn btn-nt-danger rounded-pill px-4 py-2">
+          免費註冊會員
+        </a>
+        <a href="{% url 'appliances:member_dashboard' %}" class="btn btn-outline-light rounded-pill px-4 py-2">
+          進入會員中心
+        </a>
+      </div>
     </div>
-    <a href="{% url 'appliances:product_sales' %}" class="nt-link-subtle">
-      瀏覽全部特價 <i class="bi bi-arrow-right ms-1"></i>
-    </a>
-  </div>
-  <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
-    {% for product in sale_products %}
-      <div class="col">{% include "appliances/_product_card.html" %}</div>
-    {% empty %}
-      <div class="col-12"><div class="text-muted py-4">暫未有特價產品資料。</div></div>
-    {% endfor %}
-  </div>
-</section>
-
-<!-- 售後服務亮點 -->
-<section class="nt-service-strip p-4 p-md-5 my-5">
-  <div class="row g-4 align-items-center">
-    <div class="col-lg-4">
-      <div class="nt-hero-eyebrow mb-2">AFTER-SALES CARE</div>
-      <h3 class="h4 nt-heading mb-2">港九新界維修中心</h3>
-      <p class="nt-section-subtitle mb-4">三間香港維修中心覆蓋港島、九龍及新界，提供專業檢測、電子保養及原廠級技術支援。</p>
-      <a href="{% url 'appliances:service_centers' %}" class="btn btn-nt-outline rounded-pill px-4 py-2 btn-sm">
-        查看維修中心詳情
-      </a>
-    </div>
-    <div class="col-lg-8">
+    <div class="col-lg-7">
       <div class="row g-3">
-        {% for center in service_centers %}
-          <div class="col-md-4">
-            <div class="nt-service-item">
-              <div class="nt-product-meta mb-2">{{ center.get_region_display }}</div>
-              <h6 class="fw-semibold mb-2" style="color: var(--nt-text);">{{ center.center_name }}</h6>
-              <p class="small text-muted mb-1">{{ center.tel }}</p>
-              <p class="small text-muted mb-0">{{ center.office_hour }}</p>
-            </div>
+        <div class="col-md-4">
+          <div class="nt-retention-perk">
+            <i class="bi bi-shield-lock-fill d-block mb-3"></i>
+            <h6 class="fw-bold text-white mb-2">電子保養紀錄永不遺失</h6>
+            <p class="small text-white-50 mb-0">隨時雲端查閱購買日期、發票與機身編號，告別紙本單據褪色遺失。</p>
           </div>
-        {% endfor %}
+        </div>
+        <div class="col-md-4">
+          <div class="nt-retention-perk">
+            <i class="bi bi-clock-history d-block mb-3"></i>
+            <h6 class="fw-bold text-white mb-2">線上即時追蹤維修單</h6>
+            <p class="small text-white-50 mb-0">提交維修查詢即時收電郵確認，於會員中心隨時修改或取消待處理申請。</p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="nt-retention-perk">
+            <i class="bi bi-tags-fill d-block mb-3"></i>
+            <h6 class="fw-bold text-white mb-2">專屬特價資訊</h6>
+            <p class="small text-white-50 mb-0">優先掌握精選品牌激減優惠與全新旗艦系列上架通知。</p>
+          </div>
+        </div>
       </div>
     </div>
   </div>
