@@ -127,8 +127,8 @@ class NovaTechAppliancesTests(TestCase):
         """產品目錄篩選與關鍵字搜尋"""
         resp = self.client.get(reverse('appliances:product_list'), {'main_category': 'Personal', 'q': 'Dyson'})
         self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, 'P100996')
-        self.assertNotContains(resp, 'F614737')
+        self.assertContains(resp, 'Dyson Supersonic r 風筒 粉霧玫瑰')
+        self.assertNotContains(resp, '24LB7000PCA')
 
     def test_protected_pages_redirect_anonymous_users(self):
         """2. 權限攔截：未登入存取會員與售後頁面全數回傳 302"""
