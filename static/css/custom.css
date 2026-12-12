@@ -211,13 +211,13 @@ main {
 }
 
 .nt-slide {
-  min-height: 440px;
+  height: 480px;
   display: flex;
   align-items: center;
   position: relative;
   overflow: hidden;
   color: #FFFFFF;
-  padding: 3rem 84px;
+  padding: 2.5rem 84px;
 }
 
 .nt-slide-1 {
@@ -754,7 +754,8 @@ main {
     border-radius: 10px;
   }
   .nt-slide {
-    min-height: auto;
+    height: auto;
+    min-height: 460px;
     padding: 2.25rem 3.5rem 3.25rem;
   }
   .nt-nav-search {

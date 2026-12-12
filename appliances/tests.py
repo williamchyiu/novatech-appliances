@@ -1,11 +1,14 @@
 import datetime
 from decimal import Decimal
 
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Group, User
 from django.core import mail
+from django.core.exceptions import ValidationError
+from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
 
+from .choices import MainCategory, SubCategory
 from .models import Member, Product, RepairRecord, ServiceCenter, WarrantyRecord
 
 
@@ -230,3 +233,122 @@ class NovaTechAppliancesTests(TestCase):
         self.assertEqual(resp_cancel_self.status_code, 302)
         self.repair_b.refresh_from_db()
         self.assertEqual(self.repair_b.status, RepairRecord.STATUS_CANCELLED)
+
+    def test_product_price_and_category_validation(self):
+        """7. 產品價格、特價邏輯與子分類 choices 嚴格驗證"""
+        # 7a. 特價高於原價 -> 攔截
+        p_higher = Product(
+            main_category=MainCategory.HOME_APPLIANCE,
+            sub_category=SubCategory.TV,
+            model_no='TEST-ERR-1',
+            name='測試電視',
+            price=Decimal('1000.00'),
+            sale_price=Decimal('1200.00'),
+            is_special_sale=True,
+        )
+        with self.assertRaises(ValidationError):
+            p_higher.full_clean()
+
+        # 7b. 勾選特價卻沒填 sale_price -> 攔截
+        p_missing_sale = Product(
+            main_category=MainCategory.HOME_APPLIANCE,
+            sub_category=SubCategory.TV,
+            model_no='TEST-ERR-2',
+            name='測試電視 2',
+            price=Decimal('1000.00'),
+            sale_price=None,
+            is_special_sale=True,
+        )
+        with self.assertRaises(ValidationError):
+            p_missing_sale.full_clean()
+
+        # 7c. 填了 sale_price 卻未勾選特價 -> 攔截
+        p_unchecked = Product(
+            main_category=MainCategory.HOME_APPLIANCE,
+            sub_category=SubCategory.TV,
+            model_no='TEST-ERR-3',
+            name='測試電視 3',
+            price=Decimal('1000.00'),
+            sale_price=Decimal('800.00'),
+            is_special_sale=False,
+        )
+        with self.assertRaises(ValidationError):
+            p_unchecked.full_clean()
+
+        # 7d. 負數價格或無效子分類 -> 攔截
+        p_bad_sub = Product(
+            main_category=MainCategory.HOME_APPLIANCE,
+            sub_category='不存在的分類',
+            model_no='TEST-ERR-4',
+            name='測試電視 4',
+            price=Decimal('-10.00'),
+        )
+        with self.assertRaises(ValidationError):
+            p_bad_sub.full_clean()
+
+    def test_repair_record_links_warranty_and_tracks_updated_at(self):
+        """8. 維修單可關聯保養紀錄並記錄 updated_at"""
+        warranty = WarrantyRecord.objects.create(
+            member=self.member_a,
+            product=self.product_new,
+            purchase_date=datetime.date(2026, 11, 1),
+            serial_no='SN-LINK-TEST-01',
+            dealer_name='智匯電器旺角店',
+            invoice_no='INV-LINK-01',
+        )
+        self.client.login(username='test_member_a', password=self.test_pw)
+        resp = self.client.post(
+            reverse('appliances:repair_inquiry'),
+            data={
+                'product': self.product_new.pk,
+                'warranty': warranty.pk,
+                'contact_tel': '9111 2222',
+                'invoice_no': 'INV-LINK-01',
+                'defect_description': '測試關聯保養維修單',
+            },
+        )
+        self.assertEqual(resp.status_code, 302)
+        repair = RepairRecord.objects.get(invoice_no='INV-LINK-01')
+        self.assertEqual(repair.warranty_id, warranty.pk)
+        self.assertIsNotNone(repair.updated_at)
+
+    def test_init_groups_rbac_and_registration_required_indicators(self):
+        """9. RBAC 群組初始化、新註冊會員自動歸入 Customer，以及註冊頁必填標記"""
+        call_command('init_groups')
+        customer_group = Group.objects.get(name='Customer')
+        general_staff = Group.objects.get(name='General Staff')
+        senior_staff = Group.objects.get(name='Senior Staff')
+
+        self.assertEqual(customer_group.permissions.count(), 0)
+        self.assertTrue(general_staff.permissions.filter(codename='change_repairrecord').exists())
+        self.assertFalse(general_staff.permissions.filter(codename='delete_product').exists())
+        self.assertTrue(senior_staff.permissions.filter(codename='delete_product').exists())
+
+        # 既有的非職員會員應已被歸入 Customer 群組
+        self.assertTrue(self.user_a.groups.filter(name='Customer').exists())
+
+        # 註冊頁應顯示必填提示與星號標記
+        reg_url = reverse('appliances:register')
+        resp_get = self.client.get(reg_url)
+        self.assertEqual(resp_get.status_code, 200)
+        self.assertContains(resp_get, '為必填欄位')
+        self.assertContains(resp_get, 'aria-hidden="true">*</span>')
+
+        # 透過註冊頁新建會員應自動加入 Customer 群組
+        resp_post = self.client.post(
+            reg_url,
+            data={
+                'username': 'new_customer_99',
+                'last_name': '張',
+                'first_name': '小明',
+                'email': 'new99@example.com',
+                'tel': '9888 7777',
+                'address': '香港銅鑼灣軒尼詩道 10 號',
+                'password1': self.test_pw,
+                'password2': self.test_pw,
+            },
+        )
+        self.assertEqual(resp_post.status_code, 302)
+        new_user = User.objects.get(username='new_customer_99')
+        self.assertTrue(new_user.groups.filter(name='Customer').exists())
+        self.assertFalse(new_user.is_staff)

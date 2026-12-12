@@ -5,3 +5,6 @@ __pycache__/
 /staticfiles/
 /scripts/output/*.csv
 電器產品目錄.xls
+media/products/
+media/manuals/
+.vscode/

@@ -6,16 +6,46 @@
   <div class="col-md-8 col-lg-7">
     <div class="nt-card p-4 p-md-5">
       <h1 class="h3 nt-heading mb-1"><i class="bi bi-tools text-primary me-2"></i>網上維修查詢</h1>
-      <p class="text-muted small mb-4">提交維修申請後，系統將即時發送確認電郵，您亦可於會員中心跟進狀態。</p>
+      <p class="text-muted small mb-4">可先按主分類、子分類及產品系列快速篩選產品型號；提交維修申請後，系統將即時發送確認電郵，您亦可於會員中心跟進狀態。</p>
 
       <form method="post" novalidate>
         {% csrf_token %}
+        <p class="small text-muted mb-3">標示 <span class="text-danger fw-bold">*</span> 為必填欄位</p>
         {% if form.non_field_errors %}
           <div class="alert alert-danger small">{{ form.non_field_errors }}</div>
         {% endif %}
+
+        <!-- 主分類／子分類／產品系列雙向聯動快篩區塊（輔助篩選產品下拉選單） -->
+        <div class="p-3 bg-light rounded-3 border mb-3">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label for="repairMainCategory" class="form-label small fw-semibold">主分類篩選</label>
+              <select id="repairMainCategory" class="form-select">
+                <option value="">全部主分類</option>
+                {% for val, label in main_categories %}
+                  <option value="{{ val }}" {% if selected_main_category == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label for="repairSubCategory" class="form-label small fw-semibold">子分類篩選</label>
+              <select id="repairSubCategory" class="form-select">
+                <option value="">全部子分類</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label for="repairBrand" class="form-label small fw-semibold">產品系列篩選</label>
+              <select id="repairBrand" class="form-select">
+                <option value="">全部系列</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-text small mt-2" id="repairProductCountHint"></div>
+        </div>
+
         {% for field in form %}
           <div class="mb-3">
-            <label for="{{ field.id_for_label }}" class="form-label fw-semibold">{{ field.label }}</label>
+            <label for="{{ field.id_for_label }}" class="form-label fw-semibold">{{ field.label }}{% if field.field.required %}<span class="text-danger ms-1" aria-hidden="true">*</span>{% endif %}</label>
             {{ field }}
             {% for error in field.errors %}
               <div class="text-danger small mt-1">{{ error }}</div>
@@ -30,4 +60,165 @@
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+{{ category_sub_map|json_script:"repair-cat-sub-map" }}
+{{ products_catalog|json_script:"repair-products-data" }}
+{{ warranty_product_map|json_script:"repair-warranty-product-map" }}
+<script>
+  (function () {
+    const mapEl = document.getElementById('repair-cat-sub-map');
+    const prodEl = document.getElementById('repair-products-data');
+    const warrantyMapEl = document.getElementById('repair-warranty-product-map');
+    const mainSelect = document.getElementById('repairMainCategory');
+    const subSelect = document.getElementById('repairSubCategory');
+    const brandSelect = document.getElementById('repairBrand');
+    const productSelect = document.getElementById('id_product');
+    const warrantySelect = document.getElementById('id_warranty');
+    const countHint = document.getElementById('repairProductCountHint');
+    if (!mapEl || !prodEl || !mainSelect || !subSelect || !brandSelect || !productSelect) return;
+
+    const categorySubMap = JSON.parse(mapEl.textContent);
+    const productsData = JSON.parse(prodEl.textContent);
+    const warrantyProductMap = warrantyMapEl ? JSON.parse(warrantyMapEl.textContent) : {};
+    const productById = new Map(productsData.map(function (item) { return [String(item.id), item]; }));
+    const allSubs = Array.from(new Set(Object.values(categorySubMap).flat())).sort();
+    const initialSub = "{{ selected_sub_category|escapejs }}";
+    const initialBrand = "{{ selected_brand|escapejs }}";
+
+    function updateSubOptions(targetSub) {
+      const selectedMain = mainSelect.value;
+      const allowed = selectedMain ? (categorySubMap[selectedMain] || []) : allSubs;
+
+      subSelect.innerHTML = '';
+      const defaultOpt = document.createElement('option');
+      defaultOpt.value = '';
+      defaultOpt.textContent = '全部子分類';
+      subSelect.appendChild(defaultOpt);
+
+      allowed.forEach(function (sub) {
+        const opt = document.createElement('option');
+        opt.value = sub;
+        opt.textContent = sub;
+        if (sub === targetSub) opt.selected = true;
+        subSelect.appendChild(opt);
+      });
+    }
+
+    function updateBrandOptions(targetBrand) {
+      const selectedMain = mainSelect.value;
+      const selectedSub = subSelect.value;
+      const allowedBrands = Array.from(
+        new Set(
+          productsData
+            .filter(function (item) {
+              if (selectedMain && item.main !== selectedMain) return false;
+              if (selectedSub && item.sub !== selectedSub) return false;
+              return Boolean(item.brand);
+            })
+            .map(function (item) { return item.brand; })
+        )
+      ).sort();
+
+      brandSelect.innerHTML = '';
+      const defaultOpt = document.createElement('option');
+      defaultOpt.value = '';
+      defaultOpt.textContent = '全部系列';
+      brandSelect.appendChild(defaultOpt);
+
+      allowedBrands.forEach(function (brand) {
+        const opt = document.createElement('option');
+        opt.value = brand;
+        opt.textContent = brand;
+        if (brand === targetBrand) opt.selected = true;
+        brandSelect.appendChild(opt);
+      });
+    }
+
+    function updateProductOptions(preserveSelected) {
+      const selectedMain = mainSelect.value;
+      const selectedSub = subSelect.value;
+      const selectedBrand = brandSelect.value;
+      const currentProductId = preserveSelected ? productSelect.value : '';
+
+      const filtered = productsData.filter(function (item) {
+        if (selectedMain && item.main !== selectedMain) return false;
+        if (selectedSub && item.sub !== selectedSub) return false;
+        if (selectedBrand && item.brand !== selectedBrand) return false;
+        return true;
+      });
+
+      productSelect.innerHTML = '';
+      const placeholder = document.createElement('option');
+      placeholder.value = '';
+      placeholder.textContent = '--------- 請選擇維修產品型號 ---------';
+      productSelect.appendChild(placeholder);
+
+      filtered.forEach(function (item) {
+        const opt = document.createElement('option');
+        opt.value = String(item.id);
+        opt.textContent = item.label;
+        if (String(item.id) === currentProductId) opt.selected = true;
+        productSelect.appendChild(opt);
+      });
+
+      if (countHint) {
+        countHint.textContent = '目前符合條件的可選產品：' + filtered.length + ' 款';
+      }
+    }
+
+    function syncFiltersFromProduct() {
+      const selectedItem = productById.get(String(productSelect.value));
+      if (!selectedItem) return;
+
+      mainSelect.value = selectedItem.main;
+      updateSubOptions(selectedItem.sub);
+      updateBrandOptions(selectedItem.brand);
+      updateProductOptions(true);
+    }
+
+    mainSelect.addEventListener('change', function () {
+      updateSubOptions('');
+      updateBrandOptions('');
+      updateProductOptions(false);
+    });
+
+    subSelect.addEventListener('change', function () {
+      updateBrandOptions('');
+      updateProductOptions(false);
+    });
+
+    brandSelect.addEventListener('change', function () {
+      updateProductOptions(false);
+    });
+
+    productSelect.addEventListener('change', function () {
+      if (!productSelect.value) return;
+      syncFiltersFromProduct();
+    });
+
+    // 若選擇已登記之保養紀錄，自動帶出並同步該產品與分類
+    if (warrantySelect) {
+      warrantySelect.addEventListener('change', function () {
+        const linkedPid = warrantyProductMap[String(warrantySelect.value)];
+        if (!linkedPid) return;
+        const linkedItem = productById.get(linkedPid);
+        if (!linkedItem) return;
+        mainSelect.value = linkedItem.main;
+        updateSubOptions(linkedItem.sub);
+        updateBrandOptions(linkedItem.brand);
+        updateProductOptions(false);
+        productSelect.value = linkedPid;
+      });
+    }
+
+    updateSubOptions(initialSub);
+    updateBrandOptions(initialBrand);
+    updateProductOptions(true);
+    if (productSelect.value) {
+      syncFiltersFromProduct();
+    }
+  })();
+</script>
 {% endblock %}

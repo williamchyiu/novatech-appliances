@@ -2,7 +2,7 @@ import uuid
 
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Group, User
 
 from .models import Member, Product, RepairRecord, WarrantyRecord
 
@@ -57,6 +57,8 @@ class MemberRegistrationForm(UserCreationForm):
         user.email = self.cleaned_data['email'].strip()
         if commit:
             user.save()
+            customer_group, _ = Group.objects.get_or_create(name='Customer')
+            user.groups.add(customer_group)
             member_code = f"NT{uuid.uuid4().hex[:8].upper()}"
             while Member.objects.filter(member_id=member_code).exists():
                 member_code = f"NT{uuid.uuid4().hex[:8].upper()}"
@@ -126,9 +128,10 @@ class WarrantyRegistrationForm(forms.ModelForm):
 class RepairInquiryForm(forms.ModelForm):
     class Meta:
         model = RepairRecord
-        fields = ('product', 'contact_tel', 'invoice_no', 'defect_description')
+        fields = ('product', 'warranty', 'contact_tel', 'invoice_no', 'defect_description')
         widgets = {
             'product': forms.Select(attrs={'class': 'form-select'}),
+            'warranty': forms.Select(attrs={'class': 'form-select'}),
             'contact_tel': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '例如：9123 4567'}),
             'invoice_no': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '例如：INV-2026-00123'}),
             'defect_description': forms.Textarea(
@@ -136,9 +139,15 @@ class RepairInquiryForm(forms.ModelForm):
             ),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, member=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['product'].queryset = Product.objects.all().order_by('brand', 'model_no')
+        self.fields['warranty'].required = False
+        self.fields['warranty'].empty_label = '— 暫不關聯（或尚未登記保養）—'
+        if member is not None:
+            self.fields['warranty'].queryset = WarrantyRecord.objects.filter(member=member).select_related('product')
+        else:
+            self.fields['warranty'].queryset = WarrantyRecord.objects.none()
 
 
 class RepairEditForm(forms.ModelForm):

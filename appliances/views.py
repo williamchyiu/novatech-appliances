@@ -1,3 +1,4 @@
+from collections import defaultdict
 import uuid
 
 from django.conf import settings
@@ -18,6 +19,50 @@ from .forms import (
     WarrantyRegistrationForm,
 )
 from .models import Member, Product, RepairRecord, ServiceCenter, WarrantyRecord
+
+
+def _get_category_sub_map(queryset=None):
+    """動態建立 主分類 -> 子分類清單 對照表，供前端即時聯動篩選使用。"""
+    qs = queryset if queryset is not None else Product.objects.all()
+    mapping = defaultdict(list)
+    pairs = (
+        qs.values_list('main_category', 'sub_category')
+        .distinct()
+        .order_by('main_category', 'sub_category')
+    )
+    for main_cat, sub_cat in pairs:
+        if sub_cat not in mapping[main_cat]:
+            mapping[main_cat].append(sub_cat)
+    return dict(mapping)
+
+
+def _get_category_brand_triples(queryset=None):
+    """動態建立 (主分類, 子分類, 產品系列) 唯一組合清單，供前端三層即時聯動篩選。"""
+    qs = queryset if queryset is not None else Product.objects.all()
+    return [
+        {'main': m, 'sub': s, 'brand': b}
+        for m, s, b in (
+            qs.values_list('main_category', 'sub_category', 'brand')
+            .distinct()
+            .order_by('main_category', 'sub_category', 'brand')
+        )
+    ]
+
+
+def _get_products_catalog():
+    """輕量回傳產品基本欄位，供保養登記與維修查詢頁的雙向聯動篩選使用。"""
+    return [
+        {
+            'id': p.pk,
+            'main': p.main_category,
+            'sub': p.sub_category,
+            'brand': p.brand,
+            'label': str(p),
+        }
+        for p in Product.objects.only(
+            'id', 'main_category', 'sub_category', 'brand', 'name', 'model_no'
+        ).order_by('brand', 'model_no')
+    ]
 
 
 def _get_or_create_member(user):
@@ -125,9 +170,12 @@ def product_list(request):
     sub_categories = (
         sub_categories_qs.values_list('sub_category', flat=True).distinct().order_by('sub_category')
     )
-    brands = (
-        Product.objects.exclude(brand='').values_list('brand', flat=True).distinct().order_by('brand')
-    )
+    brands_qs = Product.objects.exclude(brand='')
+    if main_category:
+        brands_qs = brands_qs.filter(main_category=main_category)
+    if sub_category:
+        brands_qs = brands_qs.filter(sub_category=sub_category)
+    brands = brands_qs.values_list('brand', flat=True).distinct().order_by('brand')
 
     paginator = Paginator(queryset, 24)
     page_obj = paginator.get_page(request.GET.get('page'))
@@ -137,6 +185,8 @@ def product_list(request):
         'products': page_obj.object_list,
         'main_categories': Product.MAIN_CATEGORY_CHOICES,
         'sub_categories': sub_categories,
+        'category_sub_map': _get_category_sub_map(),
+        'category_brand_triples': _get_category_brand_triples(),
         'brands': brands,
         'selected_main_category': main_category,
         'selected_sub_category': sub_category,
@@ -173,35 +223,110 @@ def product_new(request):
 
 
 def product_sales(request):
-    queryset = Product.objects.filter(is_special_sale=True, sale_price__isnull=False).order_by('sale_price')
+    base_qs = Product.objects.filter(is_special_sale=True, sale_price__isnull=False)
+    queryset = base_qs.order_by('sale_price')
+    main_category = request.GET.get('main_category', '').strip()
+    sub_category = request.GET.get('sub_category', '').strip()
+    brand = request.GET.get('brand', '').strip()
+    query = request.GET.get('q', '').strip()
+
+    if main_category:
+        queryset = queryset.filter(main_category=main_category)
+    if sub_category:
+        queryset = queryset.filter(sub_category=sub_category)
+    if brand:
+        queryset = queryset.filter(brand__iexact=brand)
+    if query:
+        queryset = queryset.filter(
+            Q(name__icontains=query)
+            | Q(model_no__icontains=query)
+            | Q(brand__icontains=query)
+            | Q(sub_category__icontains=query)
+            | Q(features__icontains=query)
+        )
+
+    sub_categories_qs = base_qs
+    if main_category:
+        sub_categories_qs = sub_categories_qs.filter(main_category=main_category)
+    sub_categories = (
+        sub_categories_qs.values_list('sub_category', flat=True).distinct().order_by('sub_category')
+    )
+
+    brands_qs = base_qs.exclude(brand='')
+    if main_category:
+        brands_qs = brands_qs.filter(main_category=main_category)
+    if sub_category:
+        brands_qs = brands_qs.filter(sub_category=sub_category)
+    brands = brands_qs.values_list('brand', flat=True).distinct().order_by('brand')
+
     paginator = Paginator(queryset, 24)
     page_obj = paginator.get_page(request.GET.get('page'))
     context = {
         'page_obj': page_obj,
         'products': page_obj.object_list,
+        'main_categories': Product.MAIN_CATEGORY_CHOICES,
+        'sub_categories': sub_categories,
+        'category_sub_map': _get_category_sub_map(base_qs),
+        'category_brand_triples': _get_category_brand_triples(base_qs),
+        'brands': brands,
+        'selected_main_category': main_category,
+        'selected_sub_category': sub_category,
+        'selected_brand': brand,
+        'query': query,
         'total_matched': queryset.count(),
     }
     return render(request, 'appliances/product_sales.html', context)
 
 
 def manual_list(request):
-    query = request.GET.get('q', '').strip()
-    main_category = request.GET.get('main_category', '').strip()
     queryset = Product.objects.all()
+    main_category = request.GET.get('main_category', '').strip()
+    sub_category = request.GET.get('sub_category', '').strip()
+    brand = request.GET.get('brand', '').strip()
+    query = request.GET.get('q', '').strip()
+
     if main_category:
         queryset = queryset.filter(main_category=main_category)
+    if sub_category:
+        queryset = queryset.filter(sub_category=sub_category)
+    if brand:
+        queryset = queryset.filter(brand__iexact=brand)
     if query:
         queryset = queryset.filter(
-            Q(name__icontains=query) | Q(model_no__icontains=query) | Q(brand__icontains=query)
+            Q(name__icontains=query)
+            | Q(model_no__icontains=query)
+            | Q(brand__icontains=query)
+            | Q(sub_category__icontains=query)
         )
+
+    sub_categories_qs = Product.objects.all()
+    if main_category:
+        sub_categories_qs = sub_categories_qs.filter(main_category=main_category)
+    sub_categories = (
+        sub_categories_qs.values_list('sub_category', flat=True).distinct().order_by('sub_category')
+    )
+    brands_qs = Product.objects.exclude(brand='')
+    if main_category:
+        brands_qs = brands_qs.filter(main_category=main_category)
+    if sub_category:
+        brands_qs = brands_qs.filter(sub_category=sub_category)
+    brands = brands_qs.values_list('brand', flat=True).distinct().order_by('brand')
+
     paginator = Paginator(queryset, 20)
     page_obj = paginator.get_page(request.GET.get('page'))
     context = {
         'page_obj': page_obj,
         'products': page_obj.object_list,
-        'query': query,
-        'selected_main_category': main_category,
         'main_categories': Product.MAIN_CATEGORY_CHOICES,
+        'sub_categories': sub_categories,
+        'category_sub_map': _get_category_sub_map(),
+        'category_brand_triples': _get_category_brand_triples(),
+        'brands': brands,
+        'selected_main_category': main_category,
+        'selected_sub_category': sub_category,
+        'selected_brand': brand,
+        'query': query,
+        'total_matched': queryset.count(),
     }
     return render(request, 'appliances/manual_list.html', context)
 
@@ -266,9 +391,17 @@ def profile_edit(request):
 def warranty_register(request):
     member = _get_or_create_member(request.user)
     initial = {}
+    selected_main_category = ''
+    selected_sub_category = ''
+    selected_brand = ''
     product_id = request.GET.get('product')
     if product_id and product_id.isdigit():
         initial['product'] = int(product_id)
+        preselected = Product.objects.filter(pk=int(product_id)).first()
+        if preselected:
+            selected_main_category = preselected.main_category
+            selected_sub_category = preselected.sub_category
+            selected_brand = preselected.brand
 
     if request.method == 'POST':
         form = WarrantyRegistrationForm(request.POST)
@@ -278,21 +411,47 @@ def warranty_register(request):
             record.save()
             messages.success(request, f'產品保養登記成功！機身編號：{record.serial_no}')
             return redirect('appliances:member_dashboard')
+        posted_pid = request.POST.get('product')
+        if posted_pid and posted_pid.isdigit():
+            posted_prod = Product.objects.filter(pk=int(posted_pid)).first()
+            if posted_prod:
+                selected_main_category = posted_prod.main_category
+                selected_sub_category = posted_prod.sub_category
+                selected_brand = posted_prod.brand
     else:
         form = WarrantyRegistrationForm(initial=initial)
-    return render(request, 'appliances/warranty_register.html', {'form': form, 'member': member})
+
+    context = {
+        'form': form,
+        'member': member,
+        'main_categories': Product.MAIN_CATEGORY_CHOICES,
+        'category_sub_map': _get_category_sub_map(),
+        'products_catalog': _get_products_catalog(),
+        'selected_main_category': selected_main_category,
+        'selected_sub_category': selected_sub_category,
+        'selected_brand': selected_brand,
+    }
+    return render(request, 'appliances/warranty_register.html', context)
 
 
 @login_required
 def repair_inquiry(request):
     member = _get_or_create_member(request.user)
     initial = {'contact_tel': member.tel}
+    selected_main_category = ''
+    selected_sub_category = ''
+    selected_brand = ''
     product_id = request.GET.get('product')
     if product_id and product_id.isdigit():
         initial['product'] = int(product_id)
+        preselected = Product.objects.filter(pk=int(product_id)).first()
+        if preselected:
+            selected_main_category = preselected.main_category
+            selected_sub_category = preselected.sub_category
+            selected_brand = preselected.brand
 
     if request.method == 'POST':
-        form = RepairInquiryForm(request.POST)
+        form = RepairInquiryForm(request.POST, member=member)
         if form.is_valid():
             repair = form.save(commit=False)
             repair.member = member
@@ -319,9 +478,32 @@ def repair_inquiry(request):
             )
             messages.success(request, f'維修查詢已提交（單號 #{repair.pk}），確認電郵已寄出。')
             return redirect('appliances:member_dashboard')
+        posted_pid = request.POST.get('product')
+        if posted_pid and posted_pid.isdigit():
+            posted_prod = Product.objects.filter(pk=int(posted_pid)).first()
+            if posted_prod:
+                selected_main_category = posted_prod.main_category
+                selected_sub_category = posted_prod.sub_category
+                selected_brand = posted_prod.brand
     else:
-        form = RepairInquiryForm(initial=initial)
-    return render(request, 'appliances/repair_inquiry.html', {'form': form, 'member': member})
+        form = RepairInquiryForm(initial=initial, member=member)
+
+    warranty_product_map = {
+        str(w.pk): str(w.product_id)
+        for w in WarrantyRecord.objects.filter(member=member).only('id', 'product_id')
+    }
+    context = {
+        'form': form,
+        'member': member,
+        'main_categories': Product.MAIN_CATEGORY_CHOICES,
+        'category_sub_map': _get_category_sub_map(),
+        'products_catalog': _get_products_catalog(),
+        'warranty_product_map': warranty_product_map,
+        'selected_main_category': selected_main_category,
+        'selected_sub_category': selected_sub_category,
+        'selected_brand': selected_brand,
+    }
+    return render(request, 'appliances/repair_inquiry.html', context)
 
 
 @login_required

@@ -1,5 +1,21 @@
+from decimal import Decimal
+import uuid
+
 from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator
 from django.db import models
+from django.utils import timezone
+
+from .choices import MainCategory, RepairStatus, ServiceRegion, SubCategory
+
+
+def generate_member_id():
+    """產生唯一 NovaTech 會員編號（格式：NT + 8 碼大寫英數）。"""
+    code = f'NT{uuid.uuid4().hex[:8].upper()}'
+    while Member.objects.filter(member_id=code).exists():
+        code = f'NT{uuid.uuid4().hex[:8].upper()}'
+    return code
 
 
 class Member(models.Model):
@@ -9,7 +25,9 @@ class Member(models.Model):
         related_name='member',
         verbose_name='系統帳號',
     )
-    member_id = models.CharField('會員編號', max_length=30, unique=True)
+    member_id = models.CharField(
+        '會員編號', max_length=30, unique=True, default=generate_member_id
+    )
     address = models.TextField('聯絡地址', blank=True, default='')
     tel = models.CharField('聯絡電話', max_length=30, blank=True, default='')
     created_at = models.DateTimeField('建立日期', auto_now_add=True)
@@ -24,22 +42,31 @@ class Member(models.Model):
 
 
 class Product(models.Model):
-    MAIN_CATEGORY_CHOICES = [
-        ('Home Appliance', '家居電器 (Home Appliance)'),
-        ('IT Product', '資訊科技產品 (IT Product)'),
-        ('Personal', '個人護理 (Personal)'),
-    ]
+    MAIN_CATEGORY_CHOICES = MainCategory.choices
+    SUB_CATEGORY_CHOICES = SubCategory.choices
 
     main_category = models.CharField(
-        '主分類', max_length=50, choices=MAIN_CATEGORY_CHOICES, db_index=True
+        '主分類', max_length=50, choices=MainCategory.choices, db_index=True
     )
-    sub_category = models.CharField('子分類', max_length=80, db_index=True)
+    sub_category = models.CharField(
+        '子分類', max_length=80, choices=SubCategory.choices, db_index=True
+    )
     model_no = models.CharField('產品型號 / SKU', max_length=100, unique=True)
     name = models.CharField('產品名稱', max_length=255)
     brand = models.CharField('品牌', max_length=100, blank=True, default='', db_index=True)
-    price = models.DecimalField('原價 (HKD)', max_digits=10, decimal_places=2)
+    price = models.DecimalField(
+        '原價 (HKD)',
+        max_digits=10,
+        decimal_places=2,
+        validators=[MinValueValidator(Decimal('0.00'))],
+    )
     sale_price = models.DecimalField(
-        '特價 (HKD)', max_digits=10, decimal_places=2, null=True, blank=True
+        '特價 (HKD)',
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(Decimal('0.00'))],
     )
     is_new = models.BooleanField('最新產品', default=False, db_index=True)
     is_special_sale = models.BooleanField('特價專區', default=False, db_index=True)
@@ -49,12 +76,13 @@ class Product(models.Model):
     photo = models.ImageField(
         '產品相片', upload_to='products/', null=True, blank=True, max_length=255
     )
-    # 額外規格欄位（保留原目錄真實細節）
+    # 額外規格與上架時間欄位
     color = models.CharField('顏色', max_length=100, blank=True, default='')
     warranty_months = models.PositiveIntegerField('原廠保養 (月)', null=True, blank=True)
     origin = models.CharField('產地', max_length=100, blank=True, default='')
     in_stock = models.BooleanField('現貨供應', default=True)
     features = models.TextField('主要特色', blank=True, default='')
+    created_at = models.DateTimeField('上架時間', default=timezone.now, db_index=True)
 
     class Meta:
         verbose_name = '電器產品'
@@ -64,6 +92,19 @@ class Product(models.Model):
     def __str__(self):
         prefix = f'[{self.brand}] ' if self.brand else ''
         return f'{prefix}{self.name} ({self.model_no})'
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        if self.is_special_sale and self.sale_price is None:
+            errors['sale_price'] = '已勾選「特價專區」時，必須填寫特價金額。'
+        if self.sale_price is not None:
+            if not self.is_special_sale:
+                errors['is_special_sale'] = '已填寫特價金額時，請同時勾選「特價專區」（或清空特價欄位）。'
+            if self.price is not None and self.sale_price >= self.price:
+                errors['sale_price'] = '特價金額必須低於原價。'
+        if errors:
+            raise ValidationError(errors)
 
     @property
     def display_price(self):
@@ -78,22 +119,20 @@ class Product(models.Model):
         return 0
 
     @property
+    def savings_amount(self):
+        if self.is_special_sale and self.sale_price and self.price and self.price > self.sale_price:
+            return self.price - self.sale_price
+        return 0
+
+    @property
     def has_photo(self):
-        if not self.photo or not self.photo.name:
-            return False
-        try:
-            return self.photo.storage.exists(self.photo.name)
-        except Exception:
-            return False
+        """直接信任資料庫欄位，避免列表頁每次渲染觸發磁碟／雲端儲存 I/O。"""
+        return bool(self.photo and self.photo.name)
 
     @property
     def has_manual(self):
-        if not self.manual or not self.manual.name:
-            return False
-        try:
-            return self.manual.storage.exists(self.manual.name)
-        except Exception:
-            return False
+        """直接信任資料庫欄位，避免列表頁每次渲染觸發磁碟／雲端儲存 I/O。"""
+        return bool(self.manual and self.manual.name)
 
     @property
     def feature_list(self):
@@ -118,7 +157,7 @@ class WarrantyRecord(models.Model):
     purchase_date = models.DateField('購買日期')
     serial_no = models.CharField('產品機身編號 (Serial No.)', max_length=100, unique=True)
     dealer_name = models.CharField('銷售商名稱', max_length=150)
-    invoice_no = models.CharField('發票號碼', max_length=100)
+    invoice_no = models.CharField('發票號碼', max_length=100, db_index=True)
     registered_at = models.DateTimeField('登記時間', auto_now_add=True)
 
     class Meta:
@@ -131,17 +170,11 @@ class WarrantyRecord(models.Model):
 
 
 class RepairRecord(models.Model):
-    STATUS_PENDING = 'Pending'
-    STATUS_IN_PROGRESS = 'In Progress'
-    STATUS_COMPLETED = 'Completed'
-    STATUS_CANCELLED = 'Cancelled'
-
-    STATUS_CHOICES = [
-        (STATUS_PENDING, '待處理 (Pending)'),
-        (STATUS_IN_PROGRESS, '維修中 (In Progress)'),
-        (STATUS_COMPLETED, '已完成 (Completed)'),
-        (STATUS_CANCELLED, '已取消 (Cancelled)'),
-    ]
+    STATUS_PENDING = RepairStatus.PENDING
+    STATUS_IN_PROGRESS = RepairStatus.IN_PROGRESS
+    STATUS_COMPLETED = RepairStatus.COMPLETED
+    STATUS_CANCELLED = RepairStatus.CANCELLED
+    STATUS_CHOICES = RepairStatus.choices
 
     member = models.ForeignKey(
         Member,
@@ -155,13 +188,22 @@ class RepairRecord(models.Model):
         related_name='repairs',
         verbose_name='維修產品',
     )
+    warranty = models.ForeignKey(
+        WarrantyRecord,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='repairs',
+        verbose_name='關聯保養紀錄',
+    )
     contact_tel = models.CharField('聯絡電話', max_length=30)
-    invoice_no = models.CharField('發票號碼', max_length=100)
+    invoice_no = models.CharField('發票號碼', max_length=100, db_index=True)
     defect_description = models.TextField('故障描述')
     status = models.CharField(
-        '維修狀態', max_length=20, choices=STATUS_CHOICES, default=STATUS_PENDING
+        '維修狀態', max_length=20, choices=RepairStatus.choices, default=RepairStatus.PENDING
     )
     created_at = models.DateTimeField('提交時間', auto_now_add=True)
+    updated_at = models.DateTimeField('最後更新時間', auto_now=True)
 
     class Meta:
         verbose_name = '維修查詢紀錄'
@@ -177,13 +219,9 @@ class RepairRecord(models.Model):
 
 
 class ServiceCenter(models.Model):
-    REGION_CHOICES = [
-        ('HK', '香港島 (Hong Kong Island)'),
-        ('Kowloon', '九龍 (Kowloon)'),
-        ('NT', '新界 (New Territories)'),
-    ]
+    REGION_CHOICES = ServiceRegion.choices
 
-    region = models.CharField('地區', max_length=20, choices=REGION_CHOICES, db_index=True)
+    region = models.CharField('地區', max_length=20, choices=ServiceRegion.choices, db_index=True)
     center_name = models.CharField('維修中心名稱', max_length=150)
     address = models.TextField('地址')
     tel = models.CharField('電話', max_length=40)

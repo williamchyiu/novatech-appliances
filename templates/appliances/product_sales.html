@@ -3,35 +3,190 @@
 {% block title %}特價專區 SALE｜智匯電器 NovaTech Appliances{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
   <div>
     <h1 class="h2 nt-heading mb-1">
       <span class="badge badge-nt-sale me-2">SALE</span>特價專區
     </h1>
-    <p class="text-muted mb-0">共 {{ total_matched|intcomma:False }} 款特惠電器，原價刪除線標示清晰透明</p>
+    <p class="text-muted mb-0">共 <strong>{{ total_matched|intcomma:False }}</strong> 款特惠電器，原價刪除線標示清晰透明</p>
   </div>
-  <a href="{% url 'appliances:product_list' %}" class="btn btn-outline-primary btn-sm">瀏覽全部目錄</a>
+  <a href="{% url 'appliances:product_list' %}" class="btn btn-outline-primary btn-sm mt-2 mt-md-0">瀏覽全部目錄</a>
 </div>
+
+<form method="get" class="nt-card p-3 p-md-4 mb-4">
+  <div class="row g-3 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">主分類</label>
+      <select name="main_category" id="filterMainCategory" class="form-select">
+        <option value="">全部主分類</option>
+        {% for val, label in main_categories %}
+          <option value="{{ val }}" {% if selected_main_category == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">子分類</label>
+      <select name="sub_category" id="filterSubCategory" class="form-select">
+        <option value="">全部子分類</option>
+        {% for sub in sub_categories %}
+          <option value="{{ sub }}" {% if selected_sub_category == sub %}selected{% endif %}>{{ sub }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">產品系列</label>
+      <select name="brand" id="filterBrand" class="form-select">
+        <option value="">全部系列</option>
+        {% for b in brands %}
+          <option value="{{ b }}" {% if selected_brand == b %}selected{% endif %}>{{ b }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">關鍵字搜尋</label>
+      <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="名稱、型號、系列或特色...">
+    </div>
+    <div class="col-md-2 d-grid gap-2 d-md-flex">
+      <button type="submit" class="btn btn-nt-accent flex-grow-1"><i class="bi bi-search me-1"></i>搜尋</button>
+      <a href="{% url 'appliances:product_sales' %}" class="btn btn-outline-secondary">重設</a>
+    </div>
+  </div>
+</form>
 
 <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
   {% for product in products %}
     <div class="col">{% include "appliances/_product_card.html" %}</div>
   {% empty %}
-    <div class="col-12"><div class="alert alert-light border">暫未有特價產品。</div></div>
+    <div class="col-12">
+      <div class="alert alert-light border text-center py-5">
+        <i class="bi bi-search fs-2 text-muted d-block mb-2"></i>
+        沒有符合條件的特價產品，請嘗試調整篩選條件或關鍵字。
+      </div>
+    </div>
   {% endfor %}
 </div>
 
 {% if page_obj.paginator.num_pages > 1 %}
-  <nav class="mt-4">
+  <nav class="mt-4" aria-label="特價產品分頁">
     <ul class="pagination justify-content-center">
       {% if page_obj.has_previous %}
-        <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">上一頁</a></li>
+        <li class="page-item">
+          <a class="page-link" href="?page={{ page_obj.previous_page_number }}&main_category={{ selected_main_category|urlencode }}&sub_category={{ selected_sub_category|urlencode }}&brand={{ selected_brand|urlencode }}&q={{ query|urlencode }}">上一頁</a>
+        </li>
       {% endif %}
       <li class="page-item disabled"><span class="page-link">第 {{ page_obj.number }} / {{ page_obj.paginator.num_pages }} 頁</span></li>
       {% if page_obj.has_next %}
-        <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">下一頁</a></li>
+        <li class="page-item">
+          <a class="page-link" href="?page={{ page_obj.next_page_number }}&main_category={{ selected_main_category|urlencode }}&sub_category={{ selected_sub_category|urlencode }}&brand={{ selected_brand|urlencode }}&q={{ query|urlencode }}">下一頁</a>
+        </li>
       {% endif %}
     </ul>
   </nav>
 {% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{{ category_sub_map|json_script:"category-sub-map" }}
+{{ category_brand_triples|json_script:"category-brand-triples" }}
+<script>
+  (function () {
+    const mapEl = document.getElementById('category-sub-map');
+    const triplesEl = document.getElementById('category-brand-triples');
+    const mainSelect = document.getElementById('filterMainCategory');
+    const subSelect = document.getElementById('filterSubCategory');
+    const brandSelect = document.getElementById('filterBrand');
+    if (!mapEl || !triplesEl || !mainSelect || !subSelect || !brandSelect) return;
+
+    const categorySubMap = JSON.parse(mapEl.textContent);
+    const triples = JSON.parse(triplesEl.textContent);
+    const allSubs = Array.from(new Set(Object.values(categorySubMap).flat())).sort();
+
+    function updateSubOptions(targetSub) {
+      const selectedMain = mainSelect.value;
+      const allowed = selectedMain ? (categorySubMap[selectedMain] || []) : allSubs;
+
+      subSelect.innerHTML = '';
+      const defaultOpt = document.createElement('option');
+      defaultOpt.value = '';
+      defaultOpt.textContent = '全部子分類';
+      subSelect.appendChild(defaultOpt);
+
+      allowed.forEach(function (sub) {
+        const opt = document.createElement('option');
+        opt.value = sub;
+        opt.textContent = sub;
+        if (sub === targetSub) opt.selected = true;
+        subSelect.appendChild(opt);
+      });
+    }
+
+    function updateBrandOptions(targetBrand) {
+      const selectedMain = mainSelect.value;
+      const selectedSub = subSelect.value;
+      const allowedBrands = Array.from(
+        new Set(
+          triples
+            .filter(function (t) {
+              if (selectedMain && t.main !== selectedMain) return false;
+              if (selectedSub && t.sub !== selectedSub) return false;
+              return Boolean(t.brand);
+            })
+            .map(function (t) { return t.brand; })
+        )
+      ).sort();
+
+      brandSelect.innerHTML = '';
+      const defaultOpt = document.createElement('option');
+      defaultOpt.value = '';
+      defaultOpt.textContent = '全部系列';
+      brandSelect.appendChild(defaultOpt);
+
+      allowedBrands.forEach(function (b) {
+        const opt = document.createElement('option');
+        opt.value = b;
+        opt.textContent = b;
+        if (b === targetBrand) opt.selected = true;
+        brandSelect.appendChild(opt);
+      });
+    }
+
+    mainSelect.addEventListener('change', function () {
+      updateSubOptions('');
+      updateBrandOptions('');
+    });
+
+    subSelect.addEventListener('change', function () {
+      const selectedSub = subSelect.value;
+      if (selectedSub && !mainSelect.value) {
+        const mains = Array.from(
+          new Set(triples.filter(function (t) { return t.sub === selectedSub; }).map(function (t) { return t.main; }))
+        );
+        if (mains.length === 1) {
+          mainSelect.value = mains[0];
+          updateSubOptions(selectedSub);
+        }
+      }
+      updateBrandOptions('');
+    });
+
+    brandSelect.addEventListener('change', function () {
+      const selectedBrand = brandSelect.value;
+      if (selectedBrand) {
+        const matched = triples.filter(function (t) { return t.brand === selectedBrand; });
+        const mains = Array.from(new Set(matched.map(function (t) { return t.main; })));
+        const subs = Array.from(new Set(matched.map(function (t) { return t.sub; })));
+        if (!mainSelect.value && mains.length === 1) {
+          mainSelect.value = mains[0];
+          updateSubOptions(subSelect.value);
+        }
+        if (!subSelect.value && subs.length === 1) {
+          subSelect.value = subs[0];
+        }
+      }
+    });
+
+    updateSubOptions(subSelect.value);
+    updateBrandOptions(brandSelect.value);
+  })();
+</script>
 {% endblock %}

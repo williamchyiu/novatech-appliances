@@ -38,6 +38,63 @@ SHEET_CATEGORY_MAP = {
     '鬚刨': ('Personal', '鬚刨'),
 }
 
+NOVATECH_SERIES_MAP = {
+    '電視': 'NovaTech Vision',
+    '洗衣機': 'NovaTech Wash',
+    '雪櫃': 'NovaTech Fresh',
+    '電腦': 'NovaTech Pro',
+    '打印機': 'NovaTech Office',
+    '風筒': 'NovaTech Care',
+    '鬚刨': 'NovaTech Care',
+}
+
+# 第三方品牌中英文清單（用於 BRAND_MODE=novatech 白牌清洗）
+THIRD_PARTY_BRAND_PATTERNS = [
+    r'MITSUBISHI\s+ELECTRIC', r'MITSUBISHI', r'三菱電機', r'三菱',
+    r'MAXELL\s+IZUMI', r'MAXELL', r'IZUMI', r'麥克賽爾', r'泉製品',
+    r'GERMAN\s*POOL', r'德國寶', r'DM\s+HOME', r'YA-?MAN',
+    r'SAMSUNG', r'三星', r'LG', r'HITACHI', r'日立',
+    r'WHIRLPOOL', r'惠而浦', r'PANASONIC', r'樂聲',
+    r'TOSHIBA', r'東芝', r'DYSON', r'戴森',
+    r'PHILIPS', r'飛利浦', r'BOSCH', r'博世',
+    r'SIEMENS', r'西門子', r'SONY', r'索尼',
+    r'TCL', r'HISENSE', r'海信', r'ELECTROLUX', r'伊萊克斯',
+    r'MIELE', r'SHARP', r'聲寶', r'PHILCO', r'飛歌',
+    r'BRANDT', r'白朗', r'ZANUSSI', r'金章',
+    r'XIAOMI', r'小米', r'米家', r'ACERPURE', r'ACER', r'宏碁', r'宏基',
+    r'ASUS', r'華碩', r'HP', r'惠普', r'LENOVO', r'聯想',
+    r'MICROSOFT', r'微軟', r'BROTHER', r'CANON', r'佳能',
+    r'EPSON', r'BRAUN', r'百靈', r'LAIFEN', r'徠芬',
+    r'BABYLISS', r'DREAME', r'QUICO', r'STRYV', r'TEFAL',
+    r'TESCOM', r'REFA', r'ILIVI', r'INNO3C', r'GEMINI',
+    r'BACCHUS', r'CINETRON', r'DOMETIC', r'GALA', r'COMFEE', r'VESTEL',
+]
+
+_BRAND_REGEX = re.compile(
+    r'(?<![A-Za-z0-9])(?:' + '|'.join(THIRD_PARTY_BRAND_PATTERNS) + r')(?![A-Za-z0-9])',
+    re.IGNORECASE,
+)
+
+
+def strip_third_party_brands(text: str, extra_brand: str = '') -> str:
+    """移除產品名稱或特色中的第三方品牌字眼，保留純規格與型號。"""
+    if not text:
+        return ''
+    cleaned = _BRAND_REGEX.sub('', text)
+    if extra_brand:
+        cleaned = re.sub(
+            r'(?<![A-Za-z0-9])' + re.escape(extra_brand) + r'(?![A-Za-z0-9])',
+            '',
+            cleaned,
+            flags=re.IGNORECASE,
+        )
+    # 清理移除品牌後殘留的多餘空格與開頭孤立符號
+    cleaned = re.sub(r'\s+', ' ', cleaned).strip()
+    cleaned = re.sub(r'^[\s\-/|·,，、:：]+', '', cleaned).strip()
+    cleaned = re.sub(r'\(\s*\)', '', cleaned).strip()
+    cleaned = re.sub(r'\s+', ' ', cleaned).strip()
+    return cleaned
+
 
 def detect_excel_engine(filepath: Path) -> str:
     """依檔案 Magic Bytes 自動判斷 Excel 格式。"""
@@ -102,7 +159,8 @@ def find_catalog_path() -> Path:
 def run_etl():
     catalog_path = find_catalog_path()
     engine = detect_excel_engine(catalog_path)
-    print(f'[ETL] 讀取來源檔案：{catalog_path}（自動偵測引擎：{engine}）')
+    brand_mode = os.getenv('BRAND_MODE', 'novatech').strip().lower()
+    print(f'[ETL] 讀取來源檔案：{catalog_path}（自動偵測引擎：{engine}｜品牌模式：{brand_mode}）')
 
     stats = {
         'raw_rows': 0,
@@ -113,6 +171,7 @@ def run_etl():
         'fixed_price_format': 0,
         'fixed_missing_photo': 0,
         'fixed_name_whitespace': 0,
+        'whitelabeled_names': 0,
     }
 
     seen_skus = set()
@@ -132,6 +191,13 @@ def run_etl():
         }
 
     media_root = Path(settings.MEDIA_ROOT)
+    manuals_dir = media_root / 'manuals'
+    manual_pdf_map = {}
+    if manuals_dir.exists():
+        for pdf_path in sorted(manuals_dir.rglob('*.pdf')):
+            m_sku = re.match(r'^(?:說明書_)?([A-Za-z0-9\-]+)_', pdf_path.name)
+            if m_sku:
+                manual_pdf_map[m_sku.group(1).upper()] = pdf_path.relative_to(media_root).as_posix()
 
     with transaction.atomic():
         for sheet_name, df in sheet_frames.items():
@@ -159,9 +225,18 @@ def run_etl():
                 if not name:
                     name = f'{clean_text(row.get("品牌"))} {sku}'.strip()
 
-                brand = clean_text(row.get('品牌'))
+                raw_brand = clean_text(row.get('品牌'))
                 sub_col = clean_text(row.get('子類')) or clean_text(row.get('類型'))
                 sub_cat = sub_col if (sheet_name == '洗衣機' and sub_col) else default_sub_cat
+
+                if brand_mode == 'novatech':
+                    brand = NOVATECH_SERIES_MAP.get(sheet_name, 'NovaTech')
+                    cleaned_name = strip_third_party_brands(name, extra_brand=raw_brand)
+                    if cleaned_name != name:
+                        stats['whitelabeled_names'] += 1
+                    name = cleaned_name or f'{sub_cat} {sku_key}'
+                else:
+                    brand = raw_brand
 
                 selling_price, dirty_sell = parse_price(row.get('售價 (HKD)'))
                 rrp_price, dirty_rrp = parse_price(row.get('建議零售價 (HKD)'))
@@ -192,15 +267,27 @@ def run_etl():
 
                 photo_rel = clean_text(row.get('相片檔案'))
                 photo_field_val = ''
-                if photo_rel and (media_root / photo_rel).exists():
-                    photo_field_val = photo_rel
-                else:
+                if photo_rel:
+                    alt_products_rel = (
+                        photo_rel.replace('產品相/', 'products/', 1)
+                        if photo_rel.startswith('產品相/')
+                        else f'products/{photo_rel}'
+                    )
+                    if (media_root / alt_products_rel).exists():
+                        photo_field_val = alt_products_rel
+                    elif (media_root / photo_rel).exists():
+                        photo_field_val = photo_rel
+                if not photo_field_val:
                     stats['fixed_missing_photo'] += 1
 
                 color = clean_text(row.get('顏色'))[:100]
                 warranty_months = parse_int(row.get('保養 (月)'))
                 origin = clean_text(row.get('產地'))[:100]
                 features = clean_text(row.get('主要特色'))
+                if brand_mode == 'novatech' and features:
+                    features = strip_third_party_brands(features, extra_brand=raw_brand)
+
+                manual_field_val = manual_pdf_map.get(sku_key, '')
 
                 Product.objects.update_or_create(
                     model_no=sku_key,
@@ -214,6 +301,7 @@ def run_etl():
                         'is_new': is_new,
                         'is_special_sale': is_special_sale,
                         'photo': photo_field_val or None,
+                        'manual': manual_field_val or None,
                         'color': color,
                         'warranty_months': warranty_months,
                         'origin': origin,
@@ -387,6 +475,7 @@ def main():
     print(f"  - 跳過（無效價錢）：{stats['skipped_invalid_price']}")
     print(f"  - 修正（價錢符號/格式）：{stats['fixed_price_format']}")
     print(f"  - 修正（名稱空白/隱藏字元）：{stats['fixed_name_whitespace']}")
+    print(f"  - 品牌白牌清洗（移除第三方品牌字眼）：{stats['whitelabeled_names']}")
     print(f"  - 降級佔位圖（缺相片檔）：{stats['fixed_missing_photo']}")
     print('========================================================')
 
