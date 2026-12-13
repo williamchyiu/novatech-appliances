@@ -51,8 +51,8 @@ Novatech/
 │   ├── tests.py                 # 自動化功能、資料驗證與安全測試套件（10 項測試）
 │   ├── urls.py                  # 應用層路由設定（app_name = 'appliances'）
 │   └── views.py                 # 首頁輪詢選品、聯動目錄篩選、會員中心與售後 CRUD 視圖
-├── docs/                        # UML 與系統架構技術文件（Mermaid）
-│   ├── images/                  # 網站畫面截圖預留資料夾
+├── docs/                        # UML 技術文件與網站實機截圖
+│   ├── images/                  # 網站全頁實機截圖（home/products/dashboard 等）與高清 UML 圖
 │   ├── architecture.md          # 系統架構與 ETL 資料流
 │   ├── class_diagram.md         # UML 類別圖與資料庫 ER 圖
 │   ├── sequence_diagrams.md     # 3 大核心商業流程循序圖
@@ -152,8 +152,10 @@ python manage.py createsuperuser
 
 ## 網站畫面預覽
 
-> 可將實際截圖放入 `docs/images/` 目錄（對應下列檔名）即可自動於 GitHub 顯示預覽畫面。
-
-| 首頁滿版海報與快捷入口 | 產品目錄與主→子分類聯動篩選 | 會員中心與售後服務管理 |
+| 首頁滿版海報與快捷入口 | 產品目錄與三層聯動篩選 | 會員中心與售後服務管理 |
 | :---: | :---: | :---: |
 | ![首頁畫面預覽](docs/images/home.png) | ![產品目錄預覽](docs/images/products.png) | ![會員中心預覽](docs/images/dashboard.png) |
+
+| 962 份 PDF 說明書下載 | 網上維修查詢與三層快篩 | Django Admin RBAC 與 MemberInline |
+| :---: | :---: | :---: |
+| ![說明書下載預覽](docs/images/manuals.png) | ![維修查詢預覽](docs/images/repair.png) | ![管理後台預覽](docs/images/admin_user_inline.png) |

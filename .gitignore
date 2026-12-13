@@ -8,3 +8,4 @@ __pycache__/
 media/products/
 media/manuals/
 .vscode/
+*.pptx
