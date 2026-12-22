@@ -110,7 +110,7 @@ class WarrantyRegistrationForm(forms.ModelForm):
             'product': forms.Select(attrs={'class': 'form-select'}),
             'purchase_date': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
             'serial_no': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '請輸入機身條碼／序號'}),
-            'dealer_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '例如：智匯電器專門店 / 百老匯'}),
+            'dealer_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '例如：百老匯電器 / 豐澤電器 / 中原電器'}),
             'invoice_no': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '例如：INV-2026-00123'}),
         }
 
