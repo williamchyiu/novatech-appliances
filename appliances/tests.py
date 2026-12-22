@@ -352,3 +352,45 @@ class NovaTechAppliancesTests(TestCase):
         new_user = User.objects.get(username='new_customer_99')
         self.assertTrue(new_user.groups.filter(name='Customer').exists())
         self.assertFalse(new_user.is_staff)
+
+    def test_discounted_new_badge_dealers_and_repair_warranty_automatch(self):
+        """10. 特價新品並存 NEW 標籤、授權經銷商清單、以及維修單自動匹配保養紀錄"""
+        # Item 9: 同時是新品又特價的產品在新品頁應同時顯示折扣與 NEW 標籤
+        discounted_new = Product.objects.create(
+            main_category=MainCategory.HOME_APPLIANCE,
+            sub_category=SubCategory.TV,
+            model_no='F613456',
+            name='NovaTech Vision 55" 4K 智能電視',
+            brand='NovaTech Vision',
+            price=Decimal('5000.00'),
+            sale_price=Decimal('4000.00'),
+            is_new=True,
+            is_special_sale=True,
+        )
+        resp_new = self.client.get(reverse('appliances:product_new'))
+        self.assertEqual(resp_new.status_code, 200)
+        self.assertContains(resp_new, '-20%')
+        self.assertContains(resp_new, 'nt-pill-new position-absolute top-0 end-0')
+        # Item 10: 授權經銷商名單應出現於新品頁、關於我們及首頁
+        self.assertContains(resp_new, '香港授權經銷商及指定代理商')
+        self.assertContains(resp_new, '百老匯電器')
+        resp_home = self.client.get(reverse('appliances:home'))
+        self.assertContains(resp_home, '全港 6 大授權經銷商有售')
+
+        # Item 11: 已為 F613456 登記保養後，申請維修帶 ?product=<id> 應自動預選該保養紀錄與發票號
+        warranty = WarrantyRecord.objects.create(
+            member=self.member_a,
+            product=discounted_new,
+            purchase_date=datetime.date(2026, 12, 1),
+            serial_no='SN-F613456-001',
+            dealer_name='百老匯電器',
+            invoice_no='INV-F613456',
+        )
+        self.client.login(username='test_member_a', password=self.test_pw)
+        resp_repair = self.client.get(
+            f"{reverse('appliances:repair_inquiry')}?product={discounted_new.pk}"
+        )
+        self.assertEqual(resp_repair.status_code, 200)
+        self.assertEqual(resp_repair.context['form'].initial.get('warranty'), warranty.pk)
+        self.assertEqual(resp_repair.context['form'].initial.get('invoice_no'), 'INV-F613456')
+        self.assertIn(str(discounted_new.pk), resp_repair.context['product_warranty_map'])

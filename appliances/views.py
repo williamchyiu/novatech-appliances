@@ -443,12 +443,22 @@ def repair_inquiry(request):
     selected_brand = ''
     product_id = request.GET.get('product')
     if product_id and product_id.isdigit():
-        initial['product'] = int(product_id)
-        preselected = Product.objects.filter(pk=int(product_id)).first()
+        pid_int = int(product_id)
+        initial['product'] = pid_int
+        preselected = Product.objects.filter(pk=pid_int).first()
         if preselected:
             selected_main_category = preselected.main_category
             selected_sub_category = preselected.sub_category
             selected_brand = preselected.brand
+        matched_warranty = (
+            WarrantyRecord.objects.filter(member=member, product_id=pid_int)
+            .order_by('-registered_at')
+            .first()
+        )
+        if matched_warranty:
+            initial['warranty'] = matched_warranty.pk
+            if matched_warranty.invoice_no:
+                initial['invoice_no'] = matched_warranty.invoice_no
 
     if request.method == 'POST':
         form = RepairInquiryForm(request.POST, member=member)
@@ -488,10 +498,23 @@ def repair_inquiry(request):
     else:
         form = RepairInquiryForm(initial=initial, member=member)
 
+    member_warranties = list(
+        WarrantyRecord.objects.filter(member=member)
+        .only('id', 'product_id', 'invoice_no')
+        .order_by('-registered_at')
+    )
     warranty_product_map = {
-        str(w.pk): str(w.product_id)
-        for w in WarrantyRecord.objects.filter(member=member).only('id', 'product_id')
+        str(w.pk): {'product_id': str(w.product_id), 'invoice_no': w.invoice_no or ''}
+        for w in member_warranties
     }
+    product_warranty_map = {}
+    for w in member_warranties:
+        pid_str = str(w.product_id)
+        if pid_str not in product_warranty_map:
+            product_warranty_map[pid_str] = {
+                'warranty_id': str(w.pk),
+                'invoice_no': w.invoice_no or '',
+            }
     context = {
         'form': form,
         'member': member,
@@ -499,6 +522,7 @@ def repair_inquiry(request):
         'category_sub_map': _get_category_sub_map(),
         'products_catalog': _get_products_catalog(),
         'warranty_product_map': warranty_product_map,
+        'product_warranty_map': product_warranty_map,
         'selected_main_category': selected_main_category,
         'selected_sub_category': selected_sub_category,
         'selected_brand': selected_brand,
