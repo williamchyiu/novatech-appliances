@@ -66,22 +66,26 @@
 {{ category_sub_map|json_script:"repair-cat-sub-map" }}
 {{ products_catalog|json_script:"repair-products-data" }}
 {{ warranty_product_map|json_script:"repair-warranty-product-map" }}
+{{ product_warranty_map|json_script:"repair-product-warranty-map" }}
 <script>
   (function () {
     const mapEl = document.getElementById('repair-cat-sub-map');
     const prodEl = document.getElementById('repair-products-data');
     const warrantyMapEl = document.getElementById('repair-warranty-product-map');
+    const productWarrantyMapEl = document.getElementById('repair-product-warranty-map');
     const mainSelect = document.getElementById('repairMainCategory');
     const subSelect = document.getElementById('repairSubCategory');
     const brandSelect = document.getElementById('repairBrand');
     const productSelect = document.getElementById('id_product');
     const warrantySelect = document.getElementById('id_warranty');
+    const invoiceInput = document.getElementById('id_invoice_no');
     const countHint = document.getElementById('repairProductCountHint');
     if (!mapEl || !prodEl || !mainSelect || !subSelect || !brandSelect || !productSelect) return;
 
     const categorySubMap = JSON.parse(mapEl.textContent);
     const productsData = JSON.parse(prodEl.textContent);
     const warrantyProductMap = warrantyMapEl ? JSON.parse(warrantyMapEl.textContent) : {};
+    const productWarrantyMap = productWarrantyMapEl ? JSON.parse(productWarrantyMapEl.textContent) : {};
     const productById = new Map(productsData.map(function (item) { return [String(item.id), item]; }));
     const allSubs = Array.from(new Set(Object.values(categorySubMap).flat())).sort();
     const initialSub = "{{ selected_sub_category|escapejs }}";
@@ -193,23 +197,44 @@
       updateProductOptions(false);
     });
 
+    function syncWarrantyFromProduct() {
+      if (!warrantySelect) return;
+      const pid = String(productSelect.value || '');
+      const matched = productWarrantyMap[pid];
+      if (matched) {
+        warrantySelect.value = matched.warranty_id;
+        if (invoiceInput && !invoiceInput.value.trim() && matched.invoice_no) {
+          invoiceInput.value = matched.invoice_no;
+        }
+      } else {
+        warrantySelect.value = '';
+      }
+    }
+
     productSelect.addEventListener('change', function () {
-      if (!productSelect.value) return;
+      if (!productSelect.value) {
+        if (warrantySelect) warrantySelect.value = '';
+        return;
+      }
       syncFiltersFromProduct();
+      syncWarrantyFromProduct();
     });
 
-    // 若選擇已登記之保養紀錄，自動帶出並同步該產品與分類
+    // 若選擇已登記之保養紀錄，自動帶出並同步該產品、分類與發票號碼
     if (warrantySelect) {
       warrantySelect.addEventListener('change', function () {
-        const linkedPid = warrantyProductMap[String(warrantySelect.value)];
-        if (!linkedPid) return;
-        const linkedItem = productById.get(linkedPid);
+        const linked = warrantyProductMap[String(warrantySelect.value)];
+        if (!linked) return;
+        const linkedItem = productById.get(linked.product_id);
         if (!linkedItem) return;
         mainSelect.value = linkedItem.main;
         updateSubOptions(linkedItem.sub);
         updateBrandOptions(linkedItem.brand);
         updateProductOptions(false);
-        productSelect.value = linkedPid;
+        productSelect.value = linked.product_id;
+        if (invoiceInput && !invoiceInput.value.trim() && linked.invoice_no) {
+          invoiceInput.value = linked.invoice_no;
+        }
       });
     }
 
@@ -218,6 +243,9 @@
     updateProductOptions(true);
     if (productSelect.value) {
       syncFiltersFromProduct();
+      if (warrantySelect && !warrantySelect.value) {
+        syncWarrantyFromProduct();
+      }
     }
   })();
 </script>

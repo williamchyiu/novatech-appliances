@@ -17,7 +17,7 @@
   <!-- 頂部公告欄 -->
   <div class="nt-announcement text-center">
     <div class="container">
-      原裝正貨保證 ｜ 網上登記即享電子保養追蹤 ｜ 港九新界 3 區維修中心
+      原裝正貨保證 ｜ <a href="{% url 'appliances:product_new' %}#authorized-dealers" class="text-reset fw-semibold text-decoration-underline">全港 6 大授權經銷商有售</a> ｜ 網上登記即享電子保養追蹤 ｜ 港九新界 3 區維修中心
     </div>
   </div>
 
@@ -127,6 +127,7 @@
           <div class="d-flex flex-wrap gap-3">
             <a href="{% url 'appliances:product_list' %}">產品目錄</a>
             <a href="{% url 'appliances:product_sales' %}">特價專區</a>
+            <a href="{% url 'appliances:product_new' %}#authorized-dealers">授權經銷商</a>
             <a href="{% url 'appliances:manual_list' %}">說明書下載</a>
             <a href="{% url 'appliances:service_centers' %}">維修中心</a>
             <a href="{% url 'appliances:about' %}">關於我們</a>

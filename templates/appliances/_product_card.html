@@ -5,8 +5,9 @@
       <span class="nt-pill-sale position-absolute top-0 start-0 m-3">
         {% if product.discount_percent %}-{{ product.discount_percent }}%{% else %}SALE{% endif %}
       </span>
-    {% elif product.is_new %}
-      <span class="nt-pill-new position-absolute top-0 start-0 m-3">NEW</span>
+    {% endif %}
+    {% if product.is_new %}
+      <span class="nt-pill-new position-absolute top-0 end-0 m-3">NEW</span>
     {% endif %}
     {% if product.has_photo %}
       <img src="{{ product.photo.url }}" alt="{{ product.name }}" loading="lazy">
