@@ -1,5 +1,6 @@
 import datetime
 from decimal import Decimal
+from unittest.mock import patch
 
 from django.contrib.auth.models import Group, User
 from django.core import mail
@@ -394,3 +395,29 @@ class NovaTechAppliancesTests(TestCase):
         self.assertEqual(resp_repair.context['form'].initial.get('warranty'), warranty.pk)
         self.assertEqual(resp_repair.context['form'].initial.get('invoice_no'), 'INV-F613456')
         self.assertIn(str(discounted_new.pk), resp_repair.context['product_warranty_map'])
+
+    def test_repair_inquiry_smtp_failure_gracefully_falls_back_to_console(self):
+        """11. SMTP 斷網或被防火牆封鎖時，自動降級至 Console 輸出且不報 500"""
+        self.client.login(username='test_member_a', password=self.test_pw)
+        call_count = {'n': 0}
+
+        def fake_send_mail(*args, **kwargs):
+            call_count['n'] += 1
+            if call_count['n'] == 1:
+                raise OSError(101, 'Network is unreachable')
+            return 1
+
+        with patch('appliances.views.send_mail', side_effect=fake_send_mail) as mock_send:
+            resp = self.client.post(
+                reverse('appliances:repair_inquiry'),
+                data={
+                    'product': self.product_new.pk,
+                    'contact_tel': '9111 2222',
+                    'invoice_no': 'INV-FALLBACK-01',
+                    'defect_description': '測試 SMTP 斷網優雅降級',
+                },
+            )
+        self.assertEqual(resp.status_code, 302)
+        self.assertTrue(RepairRecord.objects.filter(invoice_no='INV-FALLBACK-01').exists())
+        self.assertEqual(mock_send.call_count, 2)
+        self.assertIn('connection', mock_send.call_args_list[1].kwargs)
