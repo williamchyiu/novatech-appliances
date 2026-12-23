@@ -5,7 +5,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
-from django.core.mail import send_mail
+from django.core.mail import get_connection, send_mail
 from django.core.paginator import Paginator
 from django.db.models import Count, F, Q
 from django.shortcuts import get_object_or_404, redirect, render
@@ -469,24 +469,43 @@ def repair_inquiry(request):
             repair.save()
 
             recipient = request.user.email or settings.DEFAULT_FROM_EMAIL
-            send_mail(
-                subject=f'[智匯電器] 維修查詢確認通知（單號 #{repair.pk}）',
-                message=(
-                    f'親愛的 {request.user.get_full_name() or request.user.username}：\n\n'
-                    f'我們已收到您的維修查詢申請，詳情如下：\n'
-                    f'- 維修單號：#{repair.pk}\n'
-                    f'- 產品型號：{repair.product.brand} {repair.product.name} ({repair.product.model_no})\n'
-                    f'- 發票號碼：{repair.invoice_no}\n'
-                    f'- 聯絡電話：{repair.contact_tel}\n'
-                    f'- 故障描述：{repair.defect_description}\n'
-                    f'- 目前狀態：{repair.get_status_display()}\n\n'
-                    f'技術團隊將盡快與您聯絡。感謝選用智匯電器 NovaTech Appliances！'
-                ),
-                from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=[recipient],
-                fail_silently=False,
+            email_subject = f'[智匯電器] 維修查詢確認通知（單號 #{repair.pk}）'
+            email_body = (
+                f'親愛的 {request.user.get_full_name() or request.user.username}：\n\n'
+                f'我們已收到您的維修查詢申請，詳情如下：\n'
+                f'- 維修單號：#{repair.pk}\n'
+                f'- 產品型號：{repair.product.brand} {repair.product.name} ({repair.product.model_no})\n'
+                f'- 發票號碼：{repair.invoice_no}\n'
+                f'- 聯絡電話：{repair.contact_tel}\n'
+                f'- 故障描述：{repair.defect_description}\n'
+                f'- 目前狀態：{repair.get_status_display()}\n\n'
+                f'技術團隊將盡快與您聯絡。感謝選用智匯電器 NovaTech Appliances！'
             )
-            messages.success(request, f'維修查詢已提交（單號 #{repair.pk}），確認電郵已寄出。')
+            try:
+                send_mail(
+                    subject=email_subject,
+                    message=email_body,
+                    from_email=settings.DEFAULT_FROM_EMAIL,
+                    recipient_list=[recipient],
+                    fail_silently=False,
+                )
+                messages.success(request, f'維修查詢已提交（單號 #{repair.pk}），確認電郵已寄出。')
+            except Exception as exc:
+                # 外部 SMTP 無法連線（例如課室防火牆封鎖 Port 587 或斷網）時，自動降級改印至終端機
+                print(f'[EMAIL FALLBACK] SMTP 發送失敗（{exc}），自動切換 Console 輸出確認電郵：')
+                console_conn = get_connection('django.core.mail.backends.console.EmailBackend')
+                send_mail(
+                    subject=email_subject,
+                    message=email_body,
+                    from_email=settings.DEFAULT_FROM_EMAIL,
+                    recipient_list=[recipient],
+                    connection=console_conn,
+                    fail_silently=True,
+                )
+                messages.success(
+                    request,
+                    f'維修查詢已提交（單號 #{repair.pk}），系統紀錄已保存（目前網絡環境暫未能連線至 SMTP，確認電郵已自動輸出至伺服器終端機）。',
+                )
             return redirect('appliances:member_dashboard')
         posted_pid = request.POST.get('product')
         if posted_pid and posted_pid.isdigit():
