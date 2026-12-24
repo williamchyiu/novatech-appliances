@@ -102,6 +102,43 @@ class MemberProfileForm(forms.Form):
     )
 
 
+AUTHORIZED_DEALERS = (
+    '百老匯電器（Broadway）',
+    '豐澤電器（Fortress）',
+    '中原電器（Chung Yuen Electrical）',
+    '香港蘇寧（Suning HK）',
+    '永安百貨（Wing On）',
+    '友和 YOHO',
+)
+
+DEALER_ALIAS_MAP = {
+    'broadway': '百老匯電器（Broadway）',
+    '百老匯': '百老匯電器（Broadway）',
+    '百老滙': '百老匯電器（Broadway）',
+    '百老匯電器': '百老匯電器（Broadway）',
+    '百老滙電器': '百老匯電器（Broadway）',
+    'fortress': '豐澤電器（Fortress）',
+    '豐澤': '豐澤電器（Fortress）',
+    '丰泽': '豐澤電器（Fortress）',
+    '豐澤電器': '豐澤電器（Fortress）',
+    'chungyuen': '中原電器（Chung Yuen Electrical）',
+    'chungyuenelectrical': '中原電器（Chung Yuen Electrical）',
+    '中原': '中原電器（Chung Yuen Electrical）',
+    '中原電器': '中原電器（Chung Yuen Electrical）',
+    'suning': '香港蘇寧（Suning HK）',
+    'suninghk': '香港蘇寧（Suning HK）',
+    '蘇寧': '香港蘇寧（Suning HK）',
+    '苏宁': '香港蘇寧（Suning HK）',
+    '香港蘇寧': '香港蘇寧（Suning HK）',
+    'wingon': '永安百貨（Wing On）',
+    '永安': '永安百貨（Wing On）',
+    '永安百貨': '永安百貨（Wing On）',
+    'yoho': '友和 YOHO',
+    '友和': '友和 YOHO',
+    '友和yoho': '友和 YOHO',
+}
+
+
 class WarrantyRegistrationForm(forms.ModelForm):
     class Meta:
         model = WarrantyRecord
@@ -110,13 +147,25 @@ class WarrantyRegistrationForm(forms.ModelForm):
             'product': forms.Select(attrs={'class': 'form-select'}),
             'purchase_date': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
             'serial_no': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '請輸入機身條碼／序號'}),
-            'dealer_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '例如：百老匯電器 / 豐澤電器 / 中原電器'}),
+            'dealer_name': forms.TextInput(
+                attrs={
+                    'class': 'form-control',
+                    'list': 'authorized-dealers-list',
+                    'autocomplete': 'off',
+                    'placeholder': '可點選 6 大授權經銷商或自由輸入（如：百老匯電器 / 豐澤電器）',
+                }
+            ),
             'invoice_no': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '例如：INV-2026-00123'}),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['product'].queryset = Product.objects.all().order_by('brand', 'model_no')
+
+    def clean_dealer_name(self):
+        raw = ' '.join(self.cleaned_data['dealer_name'].split())
+        key = raw.lower().replace(' ', '')
+        return DEALER_ALIAS_MAP.get(key, raw)
 
     def clean_serial_no(self):
         serial_no = self.cleaned_data['serial_no'].strip().upper()
