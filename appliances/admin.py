@@ -1,9 +1,40 @@
+from django import forms
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
-from django.contrib.auth.models import User
+from django.contrib.auth.forms import UserChangeForm
+from django.contrib.auth.models import Group, User
 from django.db.models import Q
 
 from .models import Member, Product, RepairRecord, ServiceCenter, WarrantyRecord
+
+
+class SingleGroupUserChangeForm(UserChangeForm):
+    role_group = forms.ModelChoiceField(
+        queryset=Group.objects.all().order_by('name'),
+        required=False,
+        empty_label='— 未指派群組 —',
+        label='角色群組',
+        help_text='每個帳號僅指派單一角色群組（Customer / General Staff / Senior Staff）。',
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['role_group'].queryset = Group.objects.all().order_by('name')
+        if self.instance and self.instance.pk:
+            self.fields['role_group'].initial = self.instance.groups.first()
+
+
+def _replace_groups_with_role_group(fieldsets):
+    updated = []
+    for title, opts in fieldsets:
+        new_opts = dict(opts)
+        fields = new_opts.get('fields')
+        if fields:
+            new_opts['fields'] = tuple(
+                'role_group' if f == 'groups' else f for f in fields
+            )
+        updated.append((title, new_opts))
+    return tuple(updated)
 
 
 class MemberInline(admin.StackedInline):
@@ -16,12 +47,27 @@ class MemberInline(admin.StackedInline):
 
 
 class UserAdmin(BaseUserAdmin):
+    form = SingleGroupUserChangeForm
     inlines = (MemberInline,)
+    filter_horizontal = ('user_permissions',)
+    fieldsets = _replace_groups_with_role_group(BaseUserAdmin.fieldsets)
+    list_display = BaseUserAdmin.list_display + ('role_group_display',)
+
+    @admin.display(description='角色群組')
+    def role_group_display(self, obj):
+        group = obj.groups.first()
+        return group.name if group else '—'
 
     def get_inlines(self, request, obj=None):
         if obj is None:
             return ()
         return super().get_inlines(request, obj)
+
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+        if 'role_group' in form.cleaned_data:
+            role_group = form.cleaned_data.get('role_group')
+            form.instance.groups.set([role_group] if role_group else [])
 
 
 admin.site.unregister(User)

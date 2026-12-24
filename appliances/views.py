@@ -350,7 +350,7 @@ def register(request):
 def member_dashboard(request):
     member = _get_or_create_member(request.user)
     warranties = WarrantyRecord.objects.filter(member=member).select_related('product')
-    repairs = RepairRecord.objects.filter(member=member).select_related('product')
+    repairs = RepairRecord.objects.filter(member=member).select_related('product', 'warranty')
     context = {
         'member': member,
         'warranties': warranties,

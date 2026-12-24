@@ -38,28 +38,28 @@
       <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
           <tr>
-            <th>機身編號 (Serial No.)</th>
+            <th class="text-nowrap">機身編號 (Serial No.)</th>
             <th>產品</th>
-            <th>購買日期</th>
-            <th>銷售商</th>
-            <th>發票號碼</th>
-            <th>登記時間</th>
+            <th class="text-nowrap">購買日期</th>
+            <th class="text-nowrap">銷售商</th>
+            <th class="text-nowrap">發票號碼</th>
+            <th class="text-nowrap">登記時間</th>
           </tr>
         </thead>
         <tbody>
           {% for w in warranties %}
             <tr>
-              <td><code>{{ w.serial_no }}</code></td>
+              <td class="text-nowrap"><code>{{ w.serial_no }}</code></td>
               <td>
                 <a href="{% url 'appliances:product_detail' w.product.pk %}" class="text-decoration-none fw-semibold">
                   {{ w.product.brand }} {{ w.product.name }}
                 </a>
                 <div class="small text-muted">{{ w.product.model_no }}</div>
               </td>
-              <td>{{ w.purchase_date|date:"Y-m-d" }}</td>
-              <td>{{ w.dealer_name }}</td>
-              <td>{{ w.invoice_no }}</td>
-              <td class="small text-muted">{{ w.registered_at|date:"Y-m-d H:i" }}</td>
+              <td class="text-nowrap">{{ w.purchase_date|date:"Y-m-d" }}</td>
+              <td class="text-nowrap">{{ w.dealer_name }}</td>
+              <td class="text-nowrap">{{ w.invoice_no }}</td>
+              <td class="small text-muted text-nowrap">{{ w.registered_at|date:"Y-m-d H:i" }}</td>
             </tr>
           {% endfor %}
         </tbody>
@@ -86,27 +86,36 @@
       <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
           <tr>
-            <th>單號</th>
-            <th>產品</th>
-            <th>發票號碼</th>
+            <th class="text-nowrap">單號</th>
+            <th>產品與保養狀態</th>
+            <th class="text-nowrap">發票號碼</th>
             <th>故障描述</th>
-            <th>狀態</th>
-            <th class="text-end">操作</th>
+            <th class="text-nowrap">狀態</th>
+            <th class="text-end text-nowrap">操作</th>
           </tr>
         </thead>
         <tbody>
           {% for r in repairs %}
             <tr>
-              <td class="fw-semibold">#{{ r.pk }}</td>
+              <td class="fw-semibold text-nowrap">#{{ r.pk }}</td>
               <td>
                 <a href="{% url 'appliances:product_detail' r.product.pk %}" class="text-decoration-none fw-semibold">
                   {{ r.product.brand }} {{ r.product.name }}
                 </a>
-                <div class="small text-muted">{{ r.product.model_no }}</div>
+                <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+                  <span class="small text-muted">{{ r.product.model_no }}</span>
+                  {% if r.warranty %}
+                    <span class="badge bg-success-subtle text-success border border-success-subtle text-nowrap">
+                      <i class="bi bi-shield-check me-1"></i>已關聯保養：{{ r.warranty.serial_no }}
+                    </span>
+                  {% else %}
+                    <span class="badge bg-light text-muted border text-nowrap">未關聯保養</span>
+                  {% endif %}
+                </div>
               </td>
-              <td>{{ r.invoice_no }}</td>
+              <td class="text-nowrap">{{ r.invoice_no }}</td>
               <td class="small" style="max-width: 260px;">{{ r.defect_description|truncatechars:80 }}</td>
-              <td>
+              <td class="text-nowrap">
                 {% if r.status == 'Pending' %}
                   <span class="badge status-pending">{{ r.get_status_display }}</span>
                 {% elif r.status == 'In Progress' %}
@@ -117,7 +126,7 @@
                   <span class="badge status-cancelled">{{ r.get_status_display }}</span>
                 {% endif %}
               </td>
-              <td class="text-end">
+              <td class="text-end text-nowrap">
                 {% if r.is_pending %}
                   <div class="d-inline-flex gap-1">
                     <a href="{% url 'appliances:repair_edit' r.pk %}" class="btn btn-outline-primary btn-sm">修改</a>

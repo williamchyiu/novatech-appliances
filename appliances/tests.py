@@ -421,3 +421,18 @@ class NovaTechAppliancesTests(TestCase):
         self.assertTrue(RepairRecord.objects.filter(invoice_no='INV-FALLBACK-01').exists())
         self.assertEqual(mock_send.call_count, 2)
         self.assertIn('connection', mock_send.call_args_list[1].kwargs)
+
+    def test_admin_user_single_role_group_select(self):
+        """12. 後台 User 編輯頁改為單選角色群組下拉框，並可正確切換唯一群組"""
+        call_command('init_groups')
+        superuser = User.objects.create_superuser(
+            username='test_super',
+            email='super@example.com',
+            password=self.test_pw,
+        )
+        self.client.login(username='test_super', password=self.test_pw)
+        change_url = reverse('admin:auth_user_change', args=[self.user_a.pk])
+        resp = self.client.get(change_url)
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'name="role_group"')
+        self.assertNotContains(resp, 'name="groups"')
