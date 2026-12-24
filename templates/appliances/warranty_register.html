@@ -52,6 +52,14 @@
             {% endfor %}
           </div>
         {% endfor %}
+        <datalist id="authorized-dealers-list">
+          <option value="百老匯電器（Broadway）"></option>
+          <option value="豐澤電器（Fortress）"></option>
+          <option value="中原電器（Chung Yuen Electrical）"></option>
+          <option value="香港蘇寧（Suning HK）"></option>
+          <option value="永安百貨（Wing On）"></option>
+          <option value="友和 YOHO"></option>
+        </datalist>
         <div class="d-flex gap-2 mt-4">
           <button type="submit" class="btn btn-nt-accent">提交保養登記</button>
           <a href="{% url 'appliances:member_dashboard' %}" class="btn btn-outline-secondary">返回會員中心</a>

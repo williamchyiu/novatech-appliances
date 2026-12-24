@@ -436,3 +436,34 @@ class NovaTechAppliancesTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, 'name="role_group"')
         self.assertNotContains(resp, 'name="groups"')
+
+    def test_warranty_dealer_name_alias_normalization_and_free_input(self):
+        """13. 保養登記銷售商支援 6 大經銷商別名自動校正，並保留自訂分店自由輸入"""
+        self.client.login(username='test_member_a', password=self.test_pw)
+        resp_alias = self.client.post(
+            reverse('appliances:warranty_register'),
+            data={
+                'product': self.product_new.pk,
+                'purchase_date': datetime.date(2026, 12, 10).isoformat(),
+                'serial_no': 'SN-DEALER-ALIAS-1',
+                'dealer_name': '  broadway ',
+                'invoice_no': 'INV-ALIAS-01',
+            },
+        )
+        self.assertEqual(resp_alias.status_code, 302)
+        w1 = WarrantyRecord.objects.get(serial_no='SN-DEALER-ALIAS-1')
+        self.assertEqual(w1.dealer_name, '百老匯電器（Broadway）')
+
+        resp_custom = self.client.post(
+            reverse('appliances:warranty_register'),
+            data={
+                'product': self.product_sale.pk,
+                'purchase_date': datetime.date(2026, 12, 11).isoformat(),
+                'serial_no': 'SN-DEALER-CUSTOM-2',
+                'dealer_name': '百老匯電器（旺角分店）',
+                'invoice_no': 'INV-CUSTOM-02',
+            },
+        )
+        self.assertEqual(resp_custom.status_code, 302)
+        w2 = WarrantyRecord.objects.get(serial_no='SN-DEALER-CUSTOM-2')
+        self.assertEqual(w2.dealer_name, '百老匯電器（旺角分店）')
