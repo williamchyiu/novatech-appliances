@@ -13,10 +13,24 @@
     </div>
 
     <div class="carousel-inner">
-      <!-- Slide 1: 皇牌電器限時激減 -->
+      <!-- Slide 1: 皇牌電器限時激減（全幅 WebM 影片背景） -->
       <div class="carousel-item active">
         <div class="nt-slide nt-slide-1">
-          <div class="row align-items-center g-4 w-100 mx-auto">
+          <video
+            id="heroSlide1Video"
+            class="nt-slide-video-bg"
+            autoplay
+            muted
+            loop
+            playsinline
+            preload="auto"
+            poster="{% static 'videos/novatech-hero-poster.jpg' %}"
+            aria-hidden="true"
+          >
+            <source src="{% static 'videos/novatech-hero.webm' %}" type="video/webm">
+          </video>
+          <div class="nt-slide-video-scrim" aria-hidden="true"></div>
+          <div class="row align-items-center g-4 w-100 mx-auto nt-slide-content">
             <div class="col-lg-7">
               <span class="nt-slide-eyebrow nt-slide-eyebrow-hot mb-3">
                 <i class="bi bi-fire"></i>LIMITED TIME OFFER
@@ -310,4 +324,30 @@
     </div>
   </div>
 </section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const carousel = document.getElementById('heroCarousel');
+    const slide1Video = document.getElementById('heroSlide1Video');
+    if (!carousel || !slide1Video) return;
+
+    slide1Video.play().catch(function () {});
+
+    carousel.addEventListener('slide.bs.carousel', function (event) {
+      if (event.to === 0) {
+        slide1Video.play().catch(function () {});
+      }
+    });
+
+    carousel.addEventListener('slid.bs.carousel', function (event) {
+      if (event.to === 0) {
+        slide1Video.play().catch(function () {});
+      } else {
+        slide1Video.pause();
+      }
+    });
+  });
+</script>
 {% endblock %}
