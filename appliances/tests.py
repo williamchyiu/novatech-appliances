@@ -53,7 +53,7 @@ class NovaTechAppliancesTests(TestCase):
 
         self.product_new = Product.objects.create(
             main_category='Home Appliance',
-            sub_category='電視 TV',
+            sub_category='電視',
             model_no='F614737',
             name='24LB7000PCA 24" FHD 全高清智能電視',
             brand='LG',

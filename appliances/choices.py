@@ -8,7 +8,7 @@ class MainCategory(models.TextChoices):
 
 
 class SubCategory(models.TextChoices):
-    TV = '電視 TV', '電視 TV'
+    TV = '電視', '電視'
     WASHING_MACHINE = '洗衣機', '洗衣機'
     WASHER_DRYER = '洗衣乾衣機', '洗衣乾衣機'
     DRYER = '乾衣機', '乾衣機'

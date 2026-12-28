@@ -29,7 +29,7 @@ from django.db import transaction
 from appliances.models import Member, Product, RepairRecord, ServiceCenter, WarrantyRecord
 
 SHEET_CATEGORY_MAP = {
-    '電視': ('Home Appliance', '電視 TV'),
+    '電視': ('Home Appliance', '電視'),
     '洗衣機': ('Home Appliance', '洗衣機'),
     '雪櫃': ('Home Appliance', '雪櫃'),
     '電腦': ('IT Product', '電腦'),
